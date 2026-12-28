@@ -8,10 +8,10 @@ const MOUSE_SENSITIVITY = 0.0025
 
 var velocity = Vector3.ZERO
 var camera_pitch = -0.22
+var driving_vehicle = null
 onready var camera_pivot = $CameraPivot
 
 func _ready():
-    # Keep the desktop cursor available until the player clicks inside the game.
     Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
     _create_character_look()
 
@@ -66,17 +66,66 @@ func _add_box(node_name, size, pos, material):
     visual.material_override = material
     add_child(visual)
 
+func _set_character_visible(value):
+    for child in get_children():
+        if child is MeshInstance:
+            child.visible = value
+    $CollisionShape.disabled = not value
+
+func _try_enter_vehicle():
+    var nearest = null
+    var nearest_distance = 4.5
+    for vehicle in get_tree().get_nodes_in_group("drivable_vehicle"):
+        var distance = global_transform.origin.distance_to(vehicle.global_transform.origin)
+        if distance < nearest_distance:
+            nearest = vehicle
+            nearest_distance = distance
+    if nearest != null:
+        driving_vehicle = nearest
+        _set_character_visible(false)
+        velocity = Vector3.ZERO
+
+func _exit_vehicle():
+    if driving_vehicle == null:
+        return
+    var exit_position = driving_vehicle.global_transform.origin + driving_vehicle.global_transform.basis.x * 2.2
+    driving_vehicle.set_controls(0.0, 0.0, false)
+    driving_vehicle = null
+    global_transform.origin = exit_position
+    _set_character_visible(true)
+
 func _unhandled_input(event):
     if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
         rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
         camera_pitch = clamp(camera_pitch - event.relative.y * MOUSE_SENSITIVITY, -1.0, 0.45)
         camera_pivot.rotation.x = camera_pitch
-    elif event is InputEventKey and event.pressed and event.scancode == KEY_ESCAPE:
-        Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+    elif event is InputEventKey and event.pressed and not event.echo:
+        if event.scancode == KEY_ESCAPE:
+            Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+        elif event.scancode == KEY_E:
+            if driving_vehicle == null:
+                _try_enter_vehicle()
+            else:
+                _exit_vehicle()
     elif event is InputEventMouseButton and event.pressed and Input.get_mouse_mode() == Input.MOUSE_MODE_VISIBLE:
         Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 func _physics_process(delta):
+    if driving_vehicle != null:
+        var throttle = 0.0
+        if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+            throttle += 1.0
+        if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+            throttle -= 1.0
+        var steering = 0.0
+        if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+            steering += 1.0
+        if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+            steering -= 1.0
+        driving_vehicle.set_controls(throttle, steering, Input.is_key_pressed(KEY_SPACE))
+        global_transform.origin = driving_vehicle.global_transform.origin + Vector3(0, 1.25, 0)
+        return
+
     var input_dir = Vector3.ZERO
     if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
         input_dir.z -= 1.0
@@ -90,7 +139,6 @@ func _physics_process(delta):
     input_dir = input_dir.normalized()
     var direction = global_transform.basis.xform(input_dir).normalized()
     var speed = RUN_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED
-
     velocity.x = direction.x * speed
     velocity.z = direction.z * speed
 
