@@ -13,6 +13,7 @@ func _ready():
     _create_buildings()
     _create_props()
     _create_city_expansion()
+    _create_city_details()
     _create_traffic()
     _create_pedestrians()
     _create_traffic_lights()
@@ -111,7 +112,7 @@ func _create_environment():
     add_child(sun)
 
 func _create_ground():
-    _box(self, "WESTSIDE_Ground", Vector3(150, 1, 150), Vector3(0, -0.6, 0), Color(0.20, 0.28, 0.23))
+    _box(self, "WESTSIDE_Ground", Vector3(220, 1, 220), Vector3(0, -0.6, 0), Color(0.20, 0.28, 0.23))
 
 func _create_roads():
     _box(self, "Main_Road", Vector3(16, 0.12, 100), Vector3(0, -0.02, 0), Color(0.105, 0.115, 0.12))
@@ -146,6 +147,7 @@ func _create_buildings():
         var w = 8.0 + float(i % 3) * 1.5
         _box(self, "WESTSIDE_House_%02d" % i, Vector3(w, h, 9.0), positions[i] + Vector3(0, h * 0.5, 0), colors[i % colors.size()])
         _add_windows(positions[i], w, h)
+        _mesh_box(self, "House_Door_%02d" % i, Vector3(1.35, 2.0, 0.12), positions[i] + Vector3(0, 1.0, -4.58), Color(0.10, 0.12, 0.14))
 
 func _add_windows(origin, width, height):
     var window_mat = _material(Color(0.12, 0.23, 0.28), 0.35)
@@ -193,6 +195,77 @@ func _create_city_expansion():
             var size = Vector3(7.0 + float(i % 2), h, 7.0 + float((i + 1) % 2))
             _box(self, district_names[d].replace(" ", "_") + "_Building_" + str(i), size, origin + offset, district_colors[d])
             _add_windows(origin + offset - Vector3(0, h * 0.5, 0), size.x, h)
+            _mesh_box(self, district_names[d].replace(" ", "_") + "_Entrance_" + str(i), Vector3(1.5, 2.2, 0.14), origin + offset + Vector3(0, -h * 0.5 + 1.1, -size.z * 0.5 - 0.08), Color(0.09, 0.12, 0.15))
+
+
+func _create_city_details():
+    # A low-poly civic park with a fountain, paths and benches.
+    _box(self, "VALORIA_Central_Park", Vector3(28, 0.16, 22), Vector3(0, 0.02, 62), Color(0.16, 0.34, 0.20))
+    _box(self, "Park_Path_Long", Vector3(3.0, 0.05, 21), Vector3(0, 0.13, 62), Color(0.58, 0.53, 0.42))
+    _box(self, "Park_Path_Cross", Vector3(27, 0.05, 3.0), Vector3(0, 0.14, 62), Color(0.58, 0.53, 0.42))
+    var fountain = MeshInstance.new()
+    var fountain_mesh = CylinderMesh.new()
+    fountain_mesh.top_radius = 2.2
+    fountain_mesh.bottom_radius = 2.5
+    fountain_mesh.height = 0.8
+    fountain.mesh = fountain_mesh
+    fountain.translation = Vector3(0, 0.55, 62)
+    fountain.material_override = _material(Color(0.40, 0.55, 0.61), 0.3)
+    add_child(fountain)
+    var water = MeshInstance.new()
+    var water_mesh = CylinderMesh.new()
+    water_mesh.top_radius = 1.8
+    water_mesh.bottom_radius = 1.8
+    water_mesh.height = 0.08
+    water.mesh = water_mesh
+    water.translation = Vector3(0, 0.98, 62)
+    water.material_override = _material(Color(0.12, 0.42, 0.62), 0.2)
+    add_child(water)
+
+    for i in range(8):
+        var angle = float(i) * PI / 4.0
+        var tree_pos = Vector3(cos(angle) * 12.0, 0, 62.0 + sin(angle) * 9.0)
+        _create_tree("Park_Tree_%02d" % i, tree_pos)
+    for i in range(4):
+        var bench_x = -9.0 + float(i % 2) * 18.0
+        var bench_z = 54.0 + float(int(i / 2)) * 16.0
+        _box(self, "Park_Bench_Seat_%02d" % i, Vector3(2.4, 0.18, 0.65), Vector3(bench_x, 0.75, bench_z), Color(0.34, 0.20, 0.11))
+        _box(self, "Park_Bench_Back_%02d" % i, Vector3(2.4, 0.85, 0.16), Vector3(bench_x, 1.15, bench_z + 0.28), Color(0.34, 0.20, 0.11))
+
+    # Perimeter boulevard visually connects the outer neighborhoods.
+    _box(self, "North_Boulevard", Vector3(210, 0.12, 9), Vector3(0, -0.02, -96), Color(0.10, 0.11, 0.12))
+    _box(self, "South_Boulevard", Vector3(210, 0.12, 9), Vector3(0, -0.02, 96), Color(0.10, 0.11, 0.12))
+    _box(self, "West_Boulevard", Vector3(9, 0.12, 210), Vector3(-96, -0.02, 0), Color(0.10, 0.11, 0.12))
+    _box(self, "East_Boulevard", Vector3(9, 0.12, 210), Vector3(96, -0.02, 0), Color(0.10, 0.11, 0.12))
+
+    # A compact commercial strip and transit stops add recognizable city landmarks.
+    _box(self, "VALORIA_Mall", Vector3(24, 11, 16), Vector3(84, 5.5, 0), Color(0.34, 0.39, 0.43))
+    _box(self, "Mall_Glass_Front", Vector3(20, 6, 0.18), Vector3(84, 5.2, -8.1), Color(0.10, 0.30, 0.38))
+    _box(self, "Mall_Roof_Sign", Vector3(14, 1.1, 0.4), Vector3(84, 10.8, -8.4), Color(0.72, 0.18, 0.10))
+    for stop_x in [-14.0, 14.0]:
+        _box(self, "Bus_Stop_Roof", Vector3(4.0, 0.18, 2.0), Vector3(stop_x, 2.8, 14.0), Color(0.18, 0.28, 0.34))
+        _box(self, "Bus_Stop_Post", Vector3(0.16, 2.8, 0.16), Vector3(stop_x - 1.7, 1.4, 14.0), Color(0.15, 0.17, 0.18))
+        _box(self, "Bus_Stop_Post", Vector3(0.16, 2.8, 0.16), Vector3(stop_x + 1.7, 1.4, 14.0), Color(0.15, 0.17, 0.18))
+
+func _create_tree(tree_name, pos):
+    var trunk = MeshInstance.new()
+    trunk.name = tree_name + "_Trunk"
+    var trunk_mesh = CylinderMesh.new()
+    trunk_mesh.top_radius = 0.22
+    trunk_mesh.bottom_radius = 0.30
+    trunk_mesh.height = 2.2
+    trunk.mesh = trunk_mesh
+    trunk.translation = pos + Vector3(0, 1.1, 0)
+    trunk.material_override = _material(Color(0.28, 0.17, 0.10))
+    add_child(trunk)
+    var crown = MeshInstance.new()
+    crown.name = tree_name + "_Crown"
+    var crown_mesh = SphereMesh.new()
+    crown_mesh.radius = 1.45
+    crown.mesh = crown_mesh
+    crown.translation = pos + Vector3(0, 2.8, 0)
+    crown.material_override = _material(Color(0.10, 0.29, 0.15))
+    add_child(crown)
 
 func _create_car(index, position, axis, speed, color):
     var car = Spatial.new()
