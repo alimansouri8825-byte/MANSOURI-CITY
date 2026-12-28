@@ -11,7 +11,8 @@ var camera_pitch = -0.22
 onready var camera_pivot = $CameraPivot
 
 func _ready():
-    Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+    # Keep the desktop cursor available until the player clicks inside the game.
+    Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
     _create_character_look()
 
 func _create_character_look():
@@ -72,7 +73,7 @@ func _unhandled_input(event):
         camera_pivot.rotation.x = camera_pitch
     elif event is InputEventKey and event.pressed and event.scancode == KEY_ESCAPE:
         Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-    elif event is InputEventMouseButton and event.pressed:
+    elif event is InputEventMouseButton and event.pressed and Input.get_mouse_mode() == Input.MOUSE_MODE_VISIBLE:
         Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 func _physics_process(delta):
