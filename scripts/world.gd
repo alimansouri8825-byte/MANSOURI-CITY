@@ -17,6 +17,7 @@ func _ready():
     _create_city_expansion()
     _create_city_details()
     _create_traffic()
+    _create_drivable_car()
     _create_pedestrians()
     _create_traffic_lights()
     var player = PLAYER_SCENE.instance()
@@ -282,6 +283,26 @@ func _create_car(index, position, axis, speed, color):
         car.rotation.y = PI * 0.5
     traffic_cars.append({"node": car, "axis": axis, "speed": speed})
 
+func _create_drivable_car():
+    var car = KinematicBody.new()
+    car.name = "Player_Drivable_Car"
+    car.set_script(load("res://scripts/vehicle.gd"))
+    car.translation = Vector3(4.0, 0.0, 8.0)
+    var collision = CollisionShape.new()
+    var shape = BoxShape.new()
+    shape.extents = Vector3(1.05, 0.65, 2.1)
+    collision.shape = shape
+    collision.translation = Vector3(0, 0.72, 0)
+    car.add_child(collision)
+    _mesh_box(car, "Car_Body", Vector3(2.0, 0.75, 4.0), Vector3(0, 0.75, 0), Color(0.72, 0.10, 0.08))
+    _mesh_box(car, "Car_Cabin", Vector3(1.55, 0.72, 1.85), Vector3(0, 1.38, -0.12), Color(0.10, 0.19, 0.25))
+    _mesh_box(car, "Front_Bumper", Vector3(1.9, 0.18, 0.16), Vector3(0, 0.43, -2.05), Color(0.08, 0.08, 0.08))
+    _mesh_box(car, "Rear_Bumper", Vector3(1.9, 0.18, 0.16), Vector3(0, 0.43, 2.05), Color(0.08, 0.08, 0.08))
+    for side in [-1, 1]:
+        for end in [-1, 1]:
+            _mesh_box(car, "Wheel", Vector3(0.28, 0.62, 0.62), Vector3(float(side) * 1.05, 0.42, float(end) * 1.25), Color(0.025, 0.025, 0.03))
+    add_child(car)
+
 func _create_traffic():
     var car_colors = [Color(0.72, 0.12, 0.10), Color(0.12, 0.28, 0.62), Color(0.75, 0.72, 0.62), Color(0.12, 0.13, 0.14), Color(0.62, 0.48, 0.12)]
     for i in range(6):
@@ -352,7 +373,7 @@ func _create_hud():
     layer.add_child(label)
 
     var controls = Label.new()
-    controls.text = "WASD: Move   SHIFT: Run   SPACE: Jump   MOUSE: Camera   ESC: Release Mouse"
+    controls.text = "WASD: Move / Drive   SHIFT: Run   SPACE: Jump / Brake   E: Enter / Exit Car   MOUSE: Camera   ESC: Release"
     controls.rect_position = Vector2(22, 48)
     controls.add_color_override("font_color", Color(0.82, 0.86, 0.84))
     layer.add_child(controls)
