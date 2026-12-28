@@ -110,14 +110,14 @@ jobs:
           name: MANSOURI-CITY-Windows
           path: game-package
 
-      - name: Extract and launch exported Windows executable in headless mode
+      - name: Extract and launch exported Windows executable in no-window smoke test
         shell: pwsh
         run: |
           Expand-Archive -LiteralPath "game-package/MANSOURI_CITY-Windows-x64.zip" -DestinationPath "game" -Force
           $exe = (Resolve-Path "game/MANSOURI_CITY.exe").Path
           $stdout = Join-Path $PWD "windows-game-stdout.log"
           $stderr = Join-Path $PWD "windows-game-stderr.log"
-          $process = Start-Process -FilePath $exe -ArgumentList @("--headless", "--quit", "--verbose") -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $process = Start-Process -FilePath $exe -ArgumentList @("--no-window", "--quit-after", "3", "--verbose") -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           if (-not $process.WaitForExit(45000)) {
             Stop-Process -Id $process.Id -Force
             throw "Exported Windows game did not exit within 45 seconds."
