@@ -49,6 +49,22 @@ jobs:
           test -f scripts/world.gd
           test -f scripts/player.gd
 
+      - name: Run game startup smoke test
+        run: |
+          set +e
+          timeout 30s "$GODOT_BIN" --headless --path . --quit-after 120 > runtime-smoke.log 2>&1
+          STATUS=$?
+          cat runtime-smoke.log
+          if [ "$STATUS" -ne 0 ]; then
+            echo "Runtime smoke test exited with status $STATUS"
+            exit 1
+          fi
+          grep -q "MANSOURI_CITY_RUNTIME_OK" runtime-smoke.log
+          if grep -Eq "SCRIPT ERROR|Parse Error|Failed loading resource" runtime-smoke.log; then
+            echo "Runtime log contains a script or resource loading error"
+            exit 1
+          fi
+
       - name: Export Windows executable
         run: |
           mkdir -p build
