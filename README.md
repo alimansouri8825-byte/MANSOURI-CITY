@@ -1,15 +1,16 @@
-# MANSOURI CITY
+# MANSOURI CITY — VALORIA
 
-**A 3D open-world game set in the fictional country of VALORIA.**
+A third-person 3D city exploration game made with Godot 3.6.3 for Windows 10/11 x64.
 
-This repository contains the first playable prototype, built with **Godot 3.6.3** using the GLES2 compatibility renderer.
+## Current playable milestone
 
-## First milestone: WESTSIDE
-
-- Third-person playable character: KAYZER VEX
-- Walk, run, jump, and mouse-controlled camera
-- Original blockout environment with roads, houses, garage, corner shop, and football field
-- Lightweight materials and geometry intended to keep the first prototype accessible on older PCs
+- KAYZER VEX third-person character with walking, running, jumping and mouse camera.
+- WESTSIDE starter district plus four surrounding district blocks: HIGH HILLS, DOWNTOWN, INDUSTRIAL PORT and SUNSET BEACH.
+- Procedurally assembled buildings, roads, sidewalks, street props and a football field.
+- Moving ambient traffic: 10 cars with simple looping lane movement.
+- 18 pedestrian NPCs walking along the sidewalks.
+- Animated red/green traffic signal props.
+- Compatibility renderer (GLES2) for older Windows PCs.
 
 ## Controls
 
@@ -18,23 +19,23 @@ This repository contains the first playable prototype, built with **Godot 3.6.3*
 | WASD / Arrow keys | Move |
 | Shift | Run |
 | Space | Jump |
-| Mouse | Look around |
+| Mouse | Look |
 | Escape | Release mouse |
 
 Click the game window to capture the mouse again.
 
-## Run the project
+## Windows build
 
-1. Install Godot **3.6.3 Standard**.
-2. Open the project folder in Godot.
-3. Press **F5** to run.
+The GitHub Actions workflow exports a Windows x64 executable and uploads a ZIP containing `MANSOURI_CITY.exe`.
 
-The Windows downloadable build will be published through GitHub Releases after the export pipeline is configured and tested.
+Download the latest successful build from **Actions → Build MANSOURI CITY for Windows → Artifacts**. A tagged version (`v*`) also publishes a GitHub Release.
 
-## Performance
+## Run from source
 
-Start with low resolution and low graphics settings on older hardware. This prototype deliberately uses simple geometry and the GLES2 renderer. It is an early playable foundation, not the finished open world.
+1. Install Godot 3.6.3 Standard.
+2. Import this folder in Godot.
+3. Press F5.
 
-## Original content
+## Project status
 
-VALORIA, WESTSIDE, KAYZER VEX, and MANSOURI CITY are original project concepts. The game does not include GTA characters, maps, logos, or proprietary assets.
+This is an evolving early open-world prototype. The current districts are compact procedural blockouts and the traffic/pedestrian systems are lightweight ambient simulations. This is not a finished AAA game and does not contain GTA maps, characters, logos or proprietary assets.
