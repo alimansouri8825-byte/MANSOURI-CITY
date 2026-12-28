@@ -34,7 +34,7 @@ jobs:
           TEMPLATE_DIR="$(find templates-unpacked -type d -name '3.6.3.stable' -print -quit)"
           test -n "$TEMPLATE_DIR"
           cp -a "$TEMPLATE_DIR/." "$HOME/.local/share/godot/templates/3.6.3.stable/"
-          test -s "$HOME/.local/share/godot/templates/3.6.3.stable/windows_x11_64_release.exe"
+          test -s "$HOME/.local/share/godot/templates/3.6.3.stable/windows_64_release.exe"
 
       - name: Import and validate project
         run: |
