@@ -1,0 +1,22 @@
+; MANSOURI CITY - VALORIA
+; Godot 3.6.3 / GLES2 compatibility renderer
+
+config_version=4
+
+[application]
+config/name="MANSOURI CITY"
+config/description="A 3D open-world prototype set in VALORIA."
+run/main_scene="res://scenes/main.tscn"
+config/icon=""
+
+[display]
+window/size/width=1280
+window/size/height=720
+window/size/resizable=true
+window/stretch/mode="2d"
+
+[rendering]
+quality/driver/driver_name="GLES2"
+environment/default_clear_color=Color(0.055, 0.075, 0.09, 1)
+quality/intended_usage/framebuffer_allocation=0
+quality/intended_usage/framebuffer_allocation.mobile=0
