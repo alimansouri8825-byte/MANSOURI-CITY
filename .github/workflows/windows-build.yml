@@ -29,8 +29,12 @@ jobs:
         run: |
           curl -fL "https://downloads.godotengine.org/?flavor=stable&platform=templates&slug=export_templates.tpz&version=3.6.3" -o templates.tpz
           mkdir -p "$HOME/.local/share/godot/templates"
-          unzip -q templates.tpz -d "$HOME/.local/share/godot/templates"
-          test -d "$HOME/.local/share/godot/templates/3.6.3.stable"
+          mkdir -p templates-unpacked "$HOME/.local/share/godot/templates/3.6.3.stable"
+          unzip -q templates.tpz -d templates-unpacked
+          TEMPLATE_DIR="$(find templates-unpacked -type d -name '3.6.3.stable' -print -quit)"
+          test -n "$TEMPLATE_DIR"
+          cp -a "$TEMPLATE_DIR/." "$HOME/.local/share/godot/templates/3.6.3.stable/"
+          test -s "$HOME/.local/share/godot/templates/3.6.3.stable/windows_x11_64_release.exe"
 
       - name: Import and validate project
         run: |
