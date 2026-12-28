@@ -31,15 +31,12 @@ jobs:
           mkdir -p "$HOME/.local/share/godot/templates"
           mkdir -p templates-unpacked
           unzip -q templates.tpz -d templates-unpacked
-          TEMPLATE_VERSION="$(tr -d '\r\n' < templates-unpacked/version.txt)"
-          test "$TEMPLATE_VERSION" = "3.6.3.stable"
-          TEMPLATE_DEST="$HOME/.local/share/godot/templates/$TEMPLATE_VERSION"
+          TEMPLATE_FILE="$(find templates-unpacked -type f -name 'windows_64_release.exe' -print -quit)"
+          test -n "$TEMPLATE_FILE"
+          TEMPLATE_SOURCE_DIR="$(dirname "$TEMPLATE_FILE")"
+          TEMPLATE_DEST="$HOME/.local/share/godot/templates/3.6.3.stable"
           mkdir -p "$TEMPLATE_DEST"
-          if [ -d templates-unpacked/templates ]; then
-            cp -a templates-unpacked/templates/. "$TEMPLATE_DEST/"
-          else
-            cp -a templates-unpacked/. "$TEMPLATE_DEST/"
-          fi
+          cp -a "$TEMPLATE_SOURCE_DIR/." "$TEMPLATE_DEST/"
           echo "Installed Windows templates:"
           find "$TEMPLATE_DEST" -maxdepth 1 -type f -name 'windows*' -printf '%f\n'
           test -s "$TEMPLATE_DEST/windows_64_release.exe"
