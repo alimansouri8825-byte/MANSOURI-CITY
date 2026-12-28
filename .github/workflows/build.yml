@@ -1,0 +1,56 @@
+name: Build MANSOURI CITY for Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 3.6.3 and Windows export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_VERSION="3.6.3.stable"
+          curl -L --fail -o godot.zip "https://github.com/godotengine/godot/releases/download/3.6.3-stable/Godot_v3.6.3-stable_linux.x86_64.zip"
+          unzip -q godot.zip -d /tmp/godot
+          sudo install -m 0755 /tmp/godot/Godot_v3.6.3-stable_linux.x86_64 /usr/local/bin/godot
+          curl -L --fail -o templates.tpz "https://github.com/godotengine/godot/releases/download/3.6.3-stable/Godot_v3.6.3-stable_export_templates.tpz"
+          mkdir -p "$HOME/.local/share/godot/templates/$GODOT_VERSION"
+          unzip -q -j templates.tpz -d "$HOME/.local/share/godot/templates/$GODOT_VERSION"
+
+      - name: Validate project
+        run: godot --no-window --path . --editor --quit
+
+      - name: Export Windows x64
+        run: |
+          mkdir -p build
+          godot --no-window --path . --export "Windows Desktop" build/MANSOURI_CITY.exe
+          test -s build/MANSOURI_CITY.exe
+          cd build
+          zip -q MANSOURI_CITY-Windows-x64.zip MANSOURI_CITY.exe
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: MANSOURI-CITY-Windows-x64
+          path: build/MANSOURI_CITY-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release on version tag
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: MANSOURI CITY ${{ github.ref_name }}
+          generate_release_notes: true
+          files: build/MANSOURI_CITY-Windows-x64.zip
