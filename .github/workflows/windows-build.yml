@@ -35,6 +35,10 @@ jobs:
         run: |
           "$GODOT_BIN" --headless --path . --editor --quit
 
+      - name: Run project smoke test
+        run: |
+          timeout 30s "$GODOT_BIN" --headless --path . --quit-after 10
+
       - name: Export Windows executable
         run: |
           mkdir -p build
