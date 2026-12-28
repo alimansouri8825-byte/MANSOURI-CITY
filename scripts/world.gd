@@ -177,10 +177,20 @@ func _create_city_expansion():
     for d in range(district_names.size()):
         var origin = district_positions[d]
         _box(self, district_names[d].replace(" ", "_") + "_Plaza", Vector3(30, 0.18, 30), Vector3(origin.x, 0.0, origin.z), Color(0.25, 0.29, 0.28))
-        for i in range(4):
+        for i in range(9):
+            var grid_x = float(i % 3) - 1.0
+            var grid_z = float(int(i / 3)) - 1.0
             var h = 8.0 + float((i + d) % 4) * 4.0
-            var offset = Vector3(-9.0 + float(i % 2) * 18.0, h * 0.5, -9.0 + float(i / 2) * 18.0)
-            var size = Vector3(7.0, h, 7.0)
+            if d == 0:
+                h = 7.0 + float(i % 3) * 2.0
+            elif d == 1:
+                h = 18.0 + float(i % 4) * 4.0
+            elif d == 2:
+                h = 9.0 + float(i % 3) * 3.0
+            else:
+                h = 6.0 + float(i % 3) * 1.5
+            var offset = Vector3(grid_x * 18.0, h * 0.5, grid_z * 18.0)
+            var size = Vector3(7.0 + float(i % 2), h, 7.0 + float((i + 1) % 2))
             _box(self, district_names[d].replace(" ", "_") + "_Building_" + str(i), size, origin + offset, district_colors[d])
             _add_windows(origin + offset - Vector3(0, h * 0.5, 0), size.x, h)
 
@@ -216,11 +226,11 @@ func _create_traffic():
 func _create_pedestrians():
     var skin_colors = [Color(0.68, 0.46, 0.34), Color(0.48, 0.31, 0.23), Color(0.82, 0.65, 0.48)]
     var shirt_colors = [Color(0.12, 0.32, 0.62), Color(0.65, 0.16, 0.12), Color(0.18, 0.45, 0.28), Color(0.7, 0.62, 0.38)]
-    for i in range(18):
-        var side = -1.0 if i % 2 == 0 else 1.0
+    for i in range(32):
+        var side = -1.0 if i < 16 else 1.0
         var ped = Spatial.new()
         ped.name = "City_Pedestrian_%02d" % i
-        ped.translation = Vector3(side * 9.7, 0.18, -42.0 + float(i) * 5.0)
+        ped.translation = Vector3(side * 9.7, 0.18, -45.0 + float(i % 16) * 6.0)
         add_child(ped)
         var torso = MeshInstance.new()
         var torso_mesh = CapsuleMesh.new()
