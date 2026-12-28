@@ -72,22 +72,20 @@ jobs:
           @echo off
           title MANSOURI CITY - VALORIA
           cd /d "%~dp0"
-          echo Starting MANSOURI CITY...
-          echo If the game does not open, keep this window and send a photo of the message.
-          MANSOURI_CITY.exe --verbose
-          if errorlevel 1 (
-            echo.
-            echo The game closed with an error. Please send a photo of this window.
+          if not exist "%~dp0MANSOURI_CITY.exe" (
+            echo MANSOURI_CITY.exe was not found. Extract all files first.
             pause
+            exit /b 1
           )
+          start "MANSOURI CITY" "%~dp0MANSOURI_CITY.exe"
+          exit /b 0
           EOF
           cat > build/READ_ME_FIRST.txt <<'EOF'
           MANSOURI CITY - VALORIA
           1. Extract the entire ZIP into a normal folder first.
-          2. Open START_MANSOURI_CITY.bat to launch the game.
-          3. Do not run the EXE from inside the ZIP preview.
+          2. Double-click START_MANSOURI_CITY.bat. It launches the game without leaving a command window open.
+          3. If the game does not appear, double-click MANSOURI_CITY.exe directly and send a screenshot of any error.
           Controls: WASD move, SHIFT run, SPACE jump, mouse look, ESC release mouse.
-          If it still does not start, keep the black launcher window open and send a screenshot of its message.
           EOF
           cd build
           zip -q MANSOURI_CITY-Windows-x64.zip MANSOURI_CITY.exe START_MANSOURI_CITY.bat READ_ME_FIRST.txt
