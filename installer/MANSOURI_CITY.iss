@@ -1,7 +1,7 @@
 [Setup]
 AppId={{A7E4B91D-62C0-4A91-9C6D-0A10A2026001}
 AppName=MANSOURI CITY - VALORIA
-AppVersion=0.2.0
+AppVersion=0.2.1
 AppPublisher=MANSOURI GAME
 DefaultDirName={localappdata}\Programs\MANSOURI CITY - VALORIA
 DefaultGroupName=MANSOURI CITY - VALORIA
@@ -24,11 +24,12 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 
 [Files]
 Source: "..\game\MANSOURI_CITY.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\game\START_MANSOURI_CITY.vbs"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\game\READ_ME_FIRST.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\MANSOURI CITY - VALORIA"; Filename: "{app}\MANSOURI_CITY.exe"
-Name: "{autodesktop}\MANSOURI CITY - VALORIA"; Filename: "{app}\MANSOURI_CITY.exe"; Tasks: desktopicon
+Name: "{group}\MANSOURI CITY - VALORIA"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\START_MANSOURI_CITY.vbs"""
+Name: "{autodesktop}\MANSOURI CITY - VALORIA"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\START_MANSOURI_CITY.vbs"""; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\MANSOURI_CITY.exe"; Description: "Launch MANSOURI CITY - VALORIA"; Flags: postinstall nowait skipifsilent
+Filename: "{sys}\wscript.exe"; Parameters: """{app}\START_MANSOURI_CITY.vbs"""; Description: "Launch MANSOURI CITY - VALORIA"; Flags: postinstall nowait skipifsilent
