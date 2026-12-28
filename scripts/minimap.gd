@@ -10,7 +10,7 @@ func set_map_state(player_position, target_position):
 
 func _world_to_map(point):
     var offset = Vector2(point.x - player_world.x, point.z - player_world.z) * 0.72
-    return Vector2(rect_size.x * 0.5, rect_size.y * 0.5) + Vector2(offset.x, offset.y).clamped(Vector2(68, 68))
+    return Vector2(rect_size.x * 0.5, rect_size.y * 0.5) + Vector2(clamp(offset.x, -68.0, 68.0), clamp(offset.y, -68.0, 68.0))
 
 func _draw():
     var bounds = Rect2(Vector2.ZERO, rect_size)
