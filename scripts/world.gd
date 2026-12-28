@@ -5,6 +5,17 @@ var traffic_cars = []
 var pedestrians = []
 var signal_sets = []
 var signal_clock = 0.0
+var player_node = null
+var mission_marker = null
+var mission_label = null
+var minimap = null
+var mission_index = 0
+var missions_completed = 0
+var mission_targets = [
+    {"name": "CITY CENTRE", "brief": "Reach the City Centre", "position": Vector3(0, 0, -38)},
+    {"name": "CENTRAL PARK", "brief": "Visit VALORIA Central Park", "position": Vector3(0, 0, 62)},
+    {"name": "GRAND MALL", "brief": "Head to the VALORIA Grand Mall", "position": Vector3(84, 0, 0)}
+]
 
 func _ready():
     # Keep rendering predictable on older integrated and entry-level GPUs.
@@ -20,14 +31,18 @@ func _ready():
     _create_drivable_car()
     _create_pedestrians()
     _create_traffic_lights()
-    var player = PLAYER_SCENE.instance()
-    player.translation = Vector3(0, 0.15, 8)
-    add_child(player)
+    player_node = PLAYER_SCENE.instance()
+    player_node.translation = Vector3(0, 0.15, 8)
+    add_child(player_node)
+    _load_mission_progress()
+    _create_mission_marker()
     _create_hud()
+    _update_mission_hud()
     print("MANSOURI_CITY_RUNTIME_OK | traffic=%d | pedestrians=%d" % [traffic_cars.size(), pedestrians.size()])
 
 func _process(delta):
     signal_clock += delta
+    _update_mission_system(delta)
     for car_data in traffic_cars:
         var car = car_data["node"]
         if car_data["axis"] == "z":
@@ -363,6 +378,66 @@ func _create_traffic_lights():
         add_child(green)
         signal_sets.append({"red": red, "green": green})
 
+
+func _load_mission_progress():
+    var save_data = ConfigFile.new()
+    if save_data.load("user://valoria_save.cfg") == OK:
+        mission_index = int(save_data.get_value("progress", "mission_index", 0)) % mission_targets.size()
+        missions_completed = int(save_data.get_value("progress", "missions_completed", 0))
+
+func _save_mission_progress():
+    var save_data = ConfigFile.new()
+    save_data.set_value("progress", "mission_index", mission_index)
+    save_data.set_value("progress", "missions_completed", missions_completed)
+    save_data.save("user://valoria_save.cfg")
+
+func _current_mission_position():
+    return mission_targets[mission_index]["position"]
+
+func _create_mission_marker():
+    mission_marker = Spatial.new()
+    mission_marker.name = "Current_Mission_Marker"
+    var beam = MeshInstance.new()
+    var beam_mesh = CylinderMesh.new()
+    beam_mesh.top_radius = 0.18
+    beam_mesh.bottom_radius = 0.18
+    beam_mesh.height = 3.8
+    beam.mesh = beam_mesh
+    beam.translation = Vector3(0, 2.2, 0)
+    beam.material_override = _material(Color(0.10, 0.95, 0.38, 0.75), 0.25)
+    mission_marker.add_child(beam)
+    var beacon = MeshInstance.new()
+    var beacon_mesh = SphereMesh.new()
+    beacon_mesh.radius = 0.72
+    beacon.mesh = beacon_mesh
+    beacon.translation = Vector3(0, 4.35, 0)
+    beacon.material_override = _material(Color(0.22, 1.0, 0.42), 0.2)
+    mission_marker.add_child(beacon)
+    add_child(mission_marker)
+    mission_marker.translation = _current_mission_position()
+
+func _update_mission_system(delta):
+    if player_node == null or mission_marker == null:
+        return
+    mission_marker.translation = _current_mission_position()
+    mission_marker.rotation.y += delta * 0.8
+    var player_position = player_node.global_transform.origin
+    var target_position = _current_mission_position()
+    if player_position.distance_to(target_position) < 5.0:
+        missions_completed += 1
+        mission_index = (mission_index + 1) % mission_targets.size()
+        _save_mission_progress()
+        mission_marker.translation = _current_mission_position()
+        _update_mission_hud()
+    if minimap != null:
+        minimap.set_map_state(player_position, _current_mission_position())
+
+func _update_mission_hud():
+    if mission_label == null:
+        return
+    var mission = mission_targets[mission_index]
+    mission_label.text = "MISSION %d/%d  |  %s  |  Completed: %d" % [mission_index + 1, mission_targets.size(), mission["brief"], missions_completed]
+
 func _create_hud():
     var layer = CanvasLayer.new()
     var label = Label.new()
@@ -377,4 +452,22 @@ func _create_hud():
     controls.rect_position = Vector2(22, 48)
     controls.add_color_override("font_color", Color(0.82, 0.86, 0.84))
     layer.add_child(controls)
+
+    mission_label = Label.new()
+    mission_label.text = "MISSION"
+    mission_label.rect_position = Vector2(22, 78)
+    mission_label.add_color_override("font_color", Color(0.22, 1.0, 0.48))
+    layer.add_child(mission_label)
+
+    var map_title = Label.new()
+    map_title.text = "VALORIA MAP"
+    map_title.rect_position = Vector2(756, 12)
+    map_title.add_color_override("font_color", Color(0.22, 1.0, 0.48))
+    layer.add_child(map_title)
+
+    minimap = Control.new()
+    minimap.set_script(load("res://scripts/minimap.gd"))
+    minimap.rect_position = Vector2(750, 38)
+    minimap.rect_size = Vector2(188, 188)
+    layer.add_child(minimap)
     add_child(layer)
