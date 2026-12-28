@@ -71,16 +71,18 @@ jobs:
           "$GODOT_BIN" --headless --path . --export "Windows Desktop" build/MANSOURI_CITY.exe
           test -s build/MANSOURI_CITY.exe
           file build/MANSOURI_CITY.exe
+          cd build
+          zip -q MANSOURI_CITY-Windows-x64.zip MANSOURI_CITY.exe
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
           name: MANSOURI-CITY-Windows
-          path: build/MANSOURI_CITY.exe
+          path: build/MANSOURI_CITY-Windows-x64.zip
           if-no-files-found: error
 
       - name: Publish tagged release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/MANSOURI_CITY.exe
+          files: build/MANSOURI_CITY-Windows-x64.zip
