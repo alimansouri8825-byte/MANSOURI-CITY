@@ -7,6 +7,8 @@ var signal_sets = []
 var signal_clock = 0.0
 
 func _ready():
+    # Keep rendering predictable on older integrated and entry-level GPUs.
+    Engine.target_fps = 30
     _create_environment()
     _create_ground()
     _create_roads()
@@ -92,15 +94,12 @@ func _mesh_box(parent, name, size, pos, color):
 
 func _create_environment():
     var env = Environment.new()
-    env.background_mode = Environment.BG_SKY
-    env.background_sky = ProceduralSky.new()
-    env.ambient_light_color = Color(0.58, 0.62, 0.68)
-    env.ambient_light_energy = 0.65
-    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-    env.fog_enabled = true
-    env.fog_color = Color(0.55, 0.63, 0.68)
-    env.fog_depth_begin = 55.0
-    env.fog_depth_end = 190.0
+    env.background_mode = Environment.BG_COLOR
+    env.background_color = Color(0.48, 0.62, 0.72)
+    env.ambient_light_color = Color(0.70, 0.73, 0.76)
+    env.ambient_light_energy = 0.8
+    env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+    env.fog_enabled = false
     var world_env = WorldEnvironment.new()
     world_env.environment = env
     add_child(world_env)
@@ -108,7 +107,7 @@ func _create_environment():
     var sun = DirectionalLight.new()
     sun.rotation_degrees = Vector3(-48, -32, 0)
     sun.light_energy = 1.15
-    sun.shadow_enabled = true
+    sun.shadow_enabled = false
     add_child(sun)
 
 func _create_ground():
