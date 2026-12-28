@@ -102,6 +102,9 @@ jobs:
     needs: windows-build
     runs-on: windows-latest
     steps:
+      - name: Checkout installer definition
+        uses: actions/checkout@v4
+
       - name: Download packaged game
         uses: actions/download-artifact@v4
         with:
