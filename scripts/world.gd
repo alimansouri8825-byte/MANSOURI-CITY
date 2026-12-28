@@ -8,6 +8,7 @@ var signal_clock = 0.0
 var player_node = null
 var mission_marker = null
 var mission_label = null
+var mission_distance_label = null
 var minimap = null
 var mission_index = 0
 var missions_completed = 0
@@ -429,6 +430,9 @@ func _update_mission_system(delta):
         _save_mission_progress()
         mission_marker.translation = _current_mission_position()
         _update_mission_hud()
+    if mission_distance_label != null:
+        var distance_left = player_position.distance_to(_current_mission_position())
+        mission_distance_label.text = "OBJECTIVE DISTANCE: %d m" % int(distance_left)
     if minimap != null:
         minimap.set_map_state(player_position, _current_mission_position())
 
@@ -458,6 +462,12 @@ func _create_hud():
     mission_label.rect_position = Vector2(22, 78)
     mission_label.add_color_override("font_color", Color(0.22, 1.0, 0.48))
     layer.add_child(mission_label)
+
+    mission_distance_label = Label.new()
+    mission_distance_label.text = "OBJECTIVE DISTANCE"
+    mission_distance_label.rect_position = Vector2(22, 102)
+    mission_distance_label.add_color_override("font_color", Color(0.88, 0.91, 0.88))
+    layer.add_child(mission_distance_label)
 
     var map_title = Label.new()
     map_title.text = "VALORIA MAP"
