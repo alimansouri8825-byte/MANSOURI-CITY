@@ -20,7 +20,10 @@ jobs:
         run: |
           curl -L "https://downloads.godotengine.org/?flavor=stable&platform=linux_server.headless.64&slug=linux_headless.64.zip&version=3.6.3" -o godot.zip
           unzip -q godot.zip -d godot-bin
-          chmod +x godot-bin/Godot_v3.6.3-stable_linux_server.64
+          GODOT_BIN="$(find godot-bin -type f -name 'Godot*' -print -quit)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
 
       - name: Install export templates
         run: |
@@ -30,12 +33,12 @@ jobs:
 
       - name: Import project
         run: |
-          ./godot-bin/Godot_v3.6.3-stable_linux_server.64 --headless --path . --editor --quit
+          "$GODOT_BIN" --headless --path . --editor --quit
 
       - name: Export Windows executable
         run: |
           mkdir -p build
-          ./godot-bin/Godot_v3.6.3-stable_linux_server.64 --headless --path . --export-release "Windows Desktop" build/MANSOURI_CITY.exe
+          "$GODOT_BIN" --headless --path . --export-release "Windows Desktop" build/MANSOURI_CITY.exe
           test -s build/MANSOURI_CITY.exe
 
       - name: Upload Windows build
