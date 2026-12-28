@@ -68,27 +68,25 @@ jobs:
           "$GODOT_BIN" --headless --path . --export "Windows Desktop" build/MANSOURI_CITY.exe
           test -s build/MANSOURI_CITY.exe
           file build/MANSOURI_CITY.exe
-          cat > build/START_MANSOURI_CITY.bat <<'EOF'
-          @echo off
-          title MANSOURI CITY - VALORIA
-          cd /d "%~dp0"
-          if not exist "%~dp0MANSOURI_CITY.exe" (
-            echo MANSOURI_CITY.exe was not found. Extract all files first.
-            pause
-            exit /b 1
-          )
-          start "MANSOURI CITY" "%~dp0MANSOURI_CITY.exe"
-          exit /b 0
+          cat > build/START_MANSOURI_CITY.vbs <<'EOF'
+          Set shell = CreateObject("WScript.Shell")
+          Set fso = CreateObject("Scripting.FileSystemObject")
+          gamePath = fso.BuildPath(fso.GetParentFolderName(WScript.ScriptFullName), "MANSOURI_CITY.exe")
+          If fso.FileExists(gamePath) Then
+            shell.Run """" & gamePath & """", 0, False
+          Else
+            MsgBox "MANSOURI_CITY.exe was not found. Extract all files first.",  vbExclamation, "MANSOURI CITY - VALORIA"
+          End If
           EOF
           cat > build/READ_ME_FIRST.txt <<'EOF'
           MANSOURI CITY - VALORIA
           1. Extract the entire ZIP into a normal folder first.
-          2. Double-click START_MANSOURI_CITY.bat. It launches the game without leaving a command window open.
-          3. If the game does not appear, double-click MANSOURI_CITY.exe directly and send a screenshot of any error.
+          2. Double-click START_MANSOURI_CITY.vbs to launch the game without a command window.
+          3. You can also double-click MANSOURI_CITY.exe directly.
           Controls: WASD move, SHIFT run, SPACE jump, mouse look, ESC release mouse.
           EOF
           cd build
-          zip -q MANSOURI_CITY-Windows-x64.zip MANSOURI_CITY.exe START_MANSOURI_CITY.bat READ_ME_FIRST.txt
+          zip -q MANSOURI_CITY-Windows-x64.zip MANSOURI_CITY.exe START_MANSOURI_CITY.vbs READ_ME_FIRST.txt
           unzip -t MANSOURI_CITY-Windows-x64.zip
 
       - name: Upload Windows build
@@ -119,7 +117,7 @@ jobs:
           Expand-Archive -LiteralPath $zip -DestinationPath "game" -Force
           $exePath = "game/MANSOURI_CITY.exe"
           if (-not (Test-Path $exePath)) { throw "Windows executable is missing." }
-          if (-not (Test-Path "game/START_MANSOURI_CITY.bat")) { throw "Launcher batch file is missing." }
+          if (-not (Test-Path "game/START_MANSOURI_CITY.vbs")) { throw "Hidden GUI launcher is missing." }
           if (-not (Test-Path "game/READ_ME_FIRST.txt")) { throw "Instructions file is missing." }
           $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $exePath))
           if ($bytes.Length -lt 4096) { throw "Windows executable is unexpectedly small." }
