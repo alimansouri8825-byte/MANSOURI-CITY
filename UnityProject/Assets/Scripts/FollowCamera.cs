@@ -3,16 +3,19 @@ using UnityEngine;
 public class FollowCamera : MonoBehaviour
 {
     public Transform target;
+    Transform playerTarget;
     public float distance = 6f;
     public float height = 2.2f;
     public float sensitivity = 2.2f;
     float yaw;
     float pitch = 13f;
+    void Start() { playerTarget = target; }
     void LateUpdate()
     {
-        if (!target) return;
         if (SimpleCarController.ActiveCar != null) target = SimpleCarController.ActiveCar.transform;
-        else if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
+        else target = playerTarget;
+        if (!target) return;
+        if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
         if (Input.GetMouseButtonDown(0)) Cursor.lockState = CursorLockMode.Locked;
         if (Cursor.lockState == CursorLockMode.Locked)
         {
