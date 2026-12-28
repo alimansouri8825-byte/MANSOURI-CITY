@@ -1,4 +1,4 @@
-name: Build Windows Game
+name: Build and test Windows game
 
 on:
   push:
@@ -25,20 +25,16 @@ jobs:
           chmod +x "$GODOT_BIN"
           echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
 
-      - name: Install export templates
+      - name: Install Windows export templates
         run: |
           curl -fL "https://downloads.godotengine.org/?flavor=stable&platform=templates&slug=export_templates.tpz&version=3.6.3" -o templates.tpz
-          mkdir -p "$HOME/.local/share/godot/templates"
-          mkdir -p templates-unpacked
+          mkdir -p "$HOME/.local/share/godot/templates" templates-unpacked
           unzip -q templates.tpz -d templates-unpacked
           TEMPLATE_FILE="$(find templates-unpacked -type f -name 'windows_64_release.exe' -print -quit)"
           test -n "$TEMPLATE_FILE"
-          TEMPLATE_SOURCE_DIR="$(dirname "$TEMPLATE_FILE")"
           TEMPLATE_DEST="$HOME/.local/share/godot/templates/3.6.3.stable"
           mkdir -p "$TEMPLATE_DEST"
-          cp -a "$TEMPLATE_SOURCE_DIR/." "$TEMPLATE_DEST/"
-          echo "Installed Windows templates:"
-          find "$TEMPLATE_DEST" -maxdepth 1 -type f -name 'windows*' -printf '%f\n'
+          cp -a "$(dirname "$TEMPLATE_FILE")/." "$TEMPLATE_DEST/"
           test -s "$TEMPLATE_DEST/windows_64_release.exe"
 
       - name: Import and validate project
@@ -46,33 +42,56 @@ jobs:
           "$GODOT_BIN" --headless --path . --editor --quit
           test -f project.godot
           test -f scenes/main.tscn
+          test -f scenes/player.tscn
           test -f scripts/world.gd
           test -f scripts/player.gd
 
-      - name: Run game startup smoke test
+      - name: Run source startup smoke test
         run: |
           set +e
           timeout 30s "$GODOT_BIN" --headless --path . --quit > runtime-smoke.log 2>&1
           STATUS=$?
           cat runtime-smoke.log
           if [ "$STATUS" -ne 0 ]; then
-            echo "Runtime smoke test exited with status $STATUS"
+            echo "Source smoke test exited with status $STATUS"
             exit 1
           fi
           grep -q "MANSOURI_CITY_RUNTIME_OK" runtime-smoke.log
           if grep -Eq "SCRIPT ERROR|Parse Error|Failed loading resource" runtime-smoke.log; then
-            echo "Runtime log contains a script or resource loading error"
+            echo "Source runtime log contains a script or resource loading error"
             exit 1
           fi
 
-      - name: Export Windows executable
+      - name: Export Windows x64 game and package launcher
         run: |
           mkdir -p build
           "$GODOT_BIN" --headless --path . --export "Windows Desktop" build/MANSOURI_CITY.exe
           test -s build/MANSOURI_CITY.exe
           file build/MANSOURI_CITY.exe
+          cat > build/START_MANSOURI_CITY.bat <<'EOF'
+          @echo off
+          title MANSOURI CITY - VALORIA
+          cd /d "%~dp0"
+          echo Starting MANSOURI CITY...
+          echo If the game does not open, keep this window and send a photo of the message.
+          MANSOURI_CITY.exe --verbose
+          if errorlevel 1 (
+            echo.
+            echo The game closed with an error. Please send a photo of this window.
+            pause
+          )
+          EOF
+          cat > build/READ_ME_FIRST.txt <<'EOF'
+          MANSOURI CITY - VALORIA
+          1. Extract the entire ZIP into a normal folder first.
+          2. Open START_MANSOURI_CITY.bat to launch the game.
+          3. Do not run the EXE from inside the ZIP preview.
+          Controls: WASD move, SHIFT run, SPACE jump, mouse look, ESC release mouse.
+          If it still does not start, keep the black launcher window open and send a screenshot of its message.
+          EOF
           cd build
-          zip -q MANSOURI_CITY-Windows-x64.zip MANSOURI_CITY.exe
+          zip -q MANSOURI_CITY-Windows-x64.zip MANSOURI_CITY.exe START_MANSOURI_CITY.bat READ_ME_FIRST.txt
+          unzip -t MANSOURI_CITY-Windows-x64.zip
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
@@ -81,8 +100,56 @@ jobs:
           path: build/MANSOURI_CITY-Windows-x64.zip
           if-no-files-found: error
 
+  windows-runtime-test:
+    needs: windows-build
+    runs-on: windows-latest
+    steps:
+      - name: Download packaged game
+        uses: actions/download-artifact@v4
+        with:
+          name: MANSOURI-CITY-Windows
+          path: game-package
+
+      - name: Extract and launch exported Windows executable in headless mode
+        shell: pwsh
+        run: |
+          Expand-Archive -LiteralPath "game-package/MANSOURI_CITY-Windows-x64.zip" -DestinationPath "game" -Force
+          $exe = (Resolve-Path "game/MANSOURI_CITY.exe").Path
+          $stdout = Join-Path $PWD "windows-game-stdout.log"
+          $stderr = Join-Path $PWD "windows-game-stderr.log"
+          $process = Start-Process -FilePath $exe -ArgumentList @("--headless", "--quit", "--verbose") -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          if (-not $process.WaitForExit(45000)) {
+            Stop-Process -Id $process.Id -Force
+            throw "Exported Windows game did not exit within 45 seconds."
+          }
+          Get-Content $stdout -ErrorAction SilentlyContinue
+          Get-Content $stderr -ErrorAction SilentlyContinue
+          if ($process.ExitCode -ne 0) {
+            throw "Exported Windows game exited with code $($process.ExitCode)."
+          }
+          $log = ""
+          if (Test-Path $stdout) { $log += Get-Content $stdout -Raw }
+          if (Test-Path $stderr) { $log += Get-Content $stderr -Raw }
+          if ($log -notmatch "MANSOURI_CITY_RUNTIME_OK") {
+            throw "Windows executable launched but the game startup marker was not found."
+          }
+          if ($log -match "SCRIPT ERROR|Parse Error|Failed loading resource") {
+            throw "Windows executable reported a script or resource error."
+          }
+          Write-Host "WINDOWS_EXPORTED_GAME_RUNTIME_OK"
+
+      - name: Upload Windows runtime logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MANSOURI-CITY-Windows-runtime-logs
+          path: |
+            windows-game-stdout.log
+            windows-game-stderr.log
+          if-no-files-found: ignore
+
       - name: Publish tagged release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/MANSOURI_CITY-Windows-x64.zip
+          files: game-package/MANSOURI_CITY-Windows-x64.zip
