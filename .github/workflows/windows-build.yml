@@ -131,6 +131,24 @@ jobs:
           Write-Host "WINDOWS_X64_EXECUTABLE_AND_PACKAGE_VALID"
           Write-Host "GUI startup is not attempted on this hosted runner because it has no supported OpenGL video driver."
 
+      - name: Build graphical Windows installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          if (-not (Test-Path "installer/MANSOURI_CITY.iss")) { throw "Installer definition is missing." }
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "installer/MANSOURI_CITY.iss"
+          if (-not (Test-Path "installer/MANSOURI_CITY_SETUP.exe")) { throw "Setup.exe was not created." }
+          $setup = Get-Item "installer/MANSOURI_CITY_SETUP.exe"
+          if ($setup.Length -lt 1000000) { throw "Setup.exe is unexpectedly small." }
+          Write-Host "MANSOURI_CITY_SETUP_CREATED"
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: MANSOURI-CITY-Setup
+          path: installer/MANSOURI_CITY_SETUP.exe
+          if-no-files-found: error
+
       - name: Publish tagged release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
