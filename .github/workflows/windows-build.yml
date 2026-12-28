@@ -29,12 +29,20 @@ jobs:
         run: |
           curl -fL "https://downloads.godotengine.org/?flavor=stable&platform=templates&slug=export_templates.tpz&version=3.6.3" -o templates.tpz
           mkdir -p "$HOME/.local/share/godot/templates"
-          mkdir -p templates-unpacked "$HOME/.local/share/godot/templates/3.6.3.stable"
+          mkdir -p templates-unpacked
           unzip -q templates.tpz -d templates-unpacked
-          TEMPLATE_DIR="$(find templates-unpacked -type d -name '3.6.3.stable' -print -quit)"
-          test -n "$TEMPLATE_DIR"
-          cp -a "$TEMPLATE_DIR/." "$HOME/.local/share/godot/templates/3.6.3.stable/"
-          test -s "$HOME/.local/share/godot/templates/3.6.3.stable/windows_64_release.exe"
+          TEMPLATE_VERSION="$(tr -d '\r\n' < templates-unpacked/version.txt)"
+          test "$TEMPLATE_VERSION" = "3.6.3.stable"
+          TEMPLATE_DEST="$HOME/.local/share/godot/templates/$TEMPLATE_VERSION"
+          mkdir -p "$TEMPLATE_DEST"
+          if [ -d templates-unpacked/templates ]; then
+            cp -a templates-unpacked/templates/. "$TEMPLATE_DEST/"
+          else
+            cp -a templates-unpacked/. "$TEMPLATE_DEST/"
+          fi
+          echo "Installed Windows templates:"
+          find "$TEMPLATE_DEST" -maxdepth 1 -type f -name 'windows*' -printf '%f\n'
+          test -s "$TEMPLATE_DEST/windows_64_release.exe"
 
       - name: Import and validate project
         run: |
