@@ -23,7 +23,9 @@ jobs:
           GODOT_VERSION="3.6.3.stable"
           curl -L --fail -o godot.zip "https://downloads.godotengine.org/?flavor=stable&platform=linux.64&slug=x11.64.zip&version=3.6.3"
           unzip -q godot.zip -d /tmp/godot
-          sudo install -m 0755 /tmp/godot/Godot_v3.6.3-stable_linux.x86_64 /usr/local/bin/godot
+          GODOT_BIN="$(find /tmp/godot -type f -name 'Godot*' | head -n 1)"
+          test -n "$GODOT_BIN"
+          sudo install -m 0755 "$GODOT_BIN" /usr/local/bin/godot
           curl -L --fail -o templates.tpz "https://downloads.godotengine.org/?flavor=stable&platform=templates&slug=export_templates.tpz&version=3.6.3"
           mkdir -p "$HOME/.local/share/godot/templates/$GODOT_VERSION"
           unzip -q -j templates.tpz -d "$HOME/.local/share/godot/templates/$GODOT_VERSION"
