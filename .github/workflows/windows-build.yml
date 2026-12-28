@@ -100,7 +100,7 @@ jobs:
           path: build/MANSOURI_CITY-Windows-x64.zip
           if-no-files-found: error
 
-  windows-runtime-test:
+  windows-package-validation:
     needs: windows-build
     runs-on: windows-latest
     steps:
@@ -110,43 +110,28 @@ jobs:
           name: MANSOURI-CITY-Windows
           path: game-package
 
-      - name: Extract and launch exported Windows executable in no-window smoke test
+      - name: Validate Windows executable architecture and package
         shell: pwsh
         run: |
-          Expand-Archive -LiteralPath "game-package/MANSOURI_CITY-Windows-x64.zip" -DestinationPath "game" -Force
-          $exe = (Resolve-Path "game/MANSOURI_CITY.exe").Path
-          $stdout = Join-Path $PWD "windows-game-stdout.log"
-          $stderr = Join-Path $PWD "windows-game-stderr.log"
-          $process = Start-Process -FilePath $exe -ArgumentList @("--no-window", "--quit-after", "3", "--verbose") -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-          if (-not $process.WaitForExit(45000)) {
-            Stop-Process -Id $process.Id -Force
-            throw "Exported Windows game did not exit within 45 seconds."
-          }
-          Get-Content $stdout -ErrorAction SilentlyContinue
-          Get-Content $stderr -ErrorAction SilentlyContinue
-          if ($process.ExitCode -ne 0) {
-            throw "Exported Windows game exited with code $($process.ExitCode)."
-          }
-          $log = ""
-          if (Test-Path $stdout) { $log += Get-Content $stdout -Raw }
-          if (Test-Path $stderr) { $log += Get-Content $stderr -Raw }
-          if ($log -notmatch "MANSOURI_CITY_RUNTIME_OK") {
-            throw "Windows executable launched but the game startup marker was not found."
-          }
-          if ($log -match "SCRIPT ERROR|Parse Error|Failed loading resource") {
-            throw "Windows executable reported a script or resource error."
-          }
-          Write-Host "WINDOWS_EXPORTED_GAME_RUNTIME_OK"
-
-      - name: Upload Windows runtime logs on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: MANSOURI-CITY-Windows-runtime-logs
-          path: |
-            windows-game-stdout.log
-            windows-game-stderr.log
-          if-no-files-found: ignore
+          $zip = "game-package/MANSOURI_CITY-Windows-x64.zip"
+          if (-not (Test-Path $zip)) { throw "Windows ZIP package is missing." }
+          Expand-Archive -LiteralPath $zip -DestinationPath "game" -Force
+          $exePath = "game/MANSOURI_CITY.exe"
+          if (-not (Test-Path $exePath)) { throw "Windows executable is missing." }
+          if (-not (Test-Path "game/START_MANSOURI_CITY.bat")) { throw "Launcher batch file is missing." }
+          if (-not (Test-Path "game/READ_ME_FIRST.txt")) { throw "Instructions file is missing." }
+          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $exePath))
+          if ($bytes.Length -lt 4096) { throw "Windows executable is unexpectedly small." }
+          if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "Executable does not have a valid MZ header." }
+          $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+          if ($peOffset -lt 64 -or $peOffset + 6 -gt $bytes.Length) { throw "Invalid PE header offset." }
+          if ($bytes[$peOffset] -ne 0x50 -or $bytes[$peOffset + 1] -ne 0x45 -or $bytes[$peOffset + 2] -ne 0 -or $bytes[$peOffset + 3] -ne 0) { throw "Invalid PE signature." }
+          $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+          if ($machine -ne 0x8664) { throw ("Expected x64 executable; PE machine was 0x{0:X4}" -f $machine) }
+          $exeText = [System.Text.Encoding]::Latin1.GetString($bytes)
+          if (-not $exeText.Contains("GDPC")) { throw "Embedded Godot PCK data marker was not found." }
+          Write-Host "WINDOWS_X64_EXECUTABLE_AND_PACKAGE_VALID"
+          Write-Host "GUI startup is not attempted on this hosted runner because it has no supported OpenGL video driver."
 
       - name: Publish tagged release
         if: startsWith(github.ref, 'refs/tags/')
