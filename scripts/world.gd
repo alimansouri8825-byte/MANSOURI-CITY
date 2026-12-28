@@ -183,12 +183,6 @@ func _create_city_expansion():
             var size = Vector3(7.0, h, 7.0)
             _box(self, district_names[d].replace(" ", "_") + "_Building_" + str(i), size, origin + offset, district_colors[d])
             _add_windows(origin + offset - Vector3(0, h * 0.5, 0), size.x, h)
-        var sign = Label3D.new()
-        sign.text = district_names[d]
-        sign.translation = origin + Vector3(0, 7, -16)
-        sign.font_size = 48
-        sign.modulate = Color(0.9, 0.85, 0.65)
-        add_child(sign)
 
 func _create_car(index, position, axis, speed, color):
     var car = Spatial.new()
