@@ -45,6 +45,8 @@ jobs:
           test -f scenes/player.tscn
           test -f scripts/world.gd
           test -f scripts/player.gd
+          test -f scripts/vehicle.gd
+          test -f scripts/minimap.gd
 
       - name: Run source startup smoke test
         run: |
@@ -83,7 +85,8 @@ jobs:
           1. Extract the entire ZIP into a normal folder first.
           2. Double-click START_MANSOURI_CITY.vbs to launch the game without a command window.
           3. You can also double-click MANSOURI_CITY.exe directly.
-          Controls: WASD move, SHIFT run, SPACE jump, mouse look, ESC release mouse.
+          Controls: WASD move/drive, SHIFT run, SPACE jump/brake, E enter/exit car, mouse look, ESC release mouse.
+          Missions: reach each green beacon. Your mission progress is saved automatically.
           EOF
           cd build
           zip -q MANSOURI_CITY-Windows-x64.zip MANSOURI_CITY.exe START_MANSOURI_CITY.vbs READ_ME_FIRST.txt
