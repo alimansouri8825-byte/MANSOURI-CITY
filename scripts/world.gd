@@ -15,7 +15,7 @@ var missions_completed = 0
 var mission_targets = [
     {"name": "CITY CENTRE", "brief": "Reach the City Centre", "position": Vector3(0, 0, -38)},
     {"name": "CENTRAL PARK", "brief": "Visit VALORIA Central Park", "position": Vector3(0, 0, 62)},
-    {"name": "GRAND MALL", "brief": "Head to the VALORIA Grand Mall", "position": Vector3(84, 0, 0)}
+    {"name": "GRAND MALL", "brief": "Head to the VALORIA Grand Mall", "position": Vector3(70, 0, 0)}
 ]
 
 func _ready():
