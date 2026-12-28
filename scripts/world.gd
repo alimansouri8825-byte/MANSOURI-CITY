@@ -15,7 +15,12 @@ var missions_completed = 0
 var mission_targets = [
     {"name": "CITY CENTRE", "brief": "Reach the City Centre", "position": Vector3(0, 0, -38)},
     {"name": "CENTRAL PARK", "brief": "Visit VALORIA Central Park", "position": Vector3(0, 0, 62)},
-    {"name": "GRAND MALL", "brief": "Head to the VALORIA Grand Mall", "position": Vector3(70, 0, 0)}
+    {"name": "GRAND MALL", "brief": "Head to the VALORIA Grand Mall", "position": Vector3(70, 0, 0)},
+    {"name": "FOOTBALL GROUND", "brief": "Visit the Westside football ground", "position": Vector3(-29, 0, -2)},
+    {"name": "HIGH HILLS", "brief": "Explore the High Hills district", "position": Vector3(-49, 0, -58)},
+    {"name": "DOWNTOWN", "brief": "Reach the Downtown district", "position": Vector3(49, 0, -58)},
+    {"name": "INDUSTRIAL PORT", "brief": "Explore the Industrial Port district", "position": Vector3(-49, 0, 58)},
+    {"name": "SUNSET BEACH", "brief": "Visit the Sunset Beach district", "position": Vector3(49, 0, 58)}
 ]
 
 func _ready():
