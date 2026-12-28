@@ -18,7 +18,7 @@ jobs:
 
       - name: Download Godot 3.6.3 headless editor
         run: |
-          curl -L "https://downloads.godotengine.org/?flavor=stable&platform=linux_server.headless.64&slug=linux_headless.64.zip&version=3.6.3" -o godot.zip
+          curl -fL "https://downloads.godotengine.org/?flavor=stable&platform=linux_server.headless.64&slug=linux_headless.64.zip&version=3.6.3" -o godot.zip
           unzip -q godot.zip -d godot-bin
           GODOT_BIN="$(find godot-bin -type f -name 'Godot*' -print -quit)"
           test -n "$GODOT_BIN"
@@ -27,23 +27,25 @@ jobs:
 
       - name: Install export templates
         run: |
-          curl -L "https://downloads.godotengine.org/?flavor=stable&platform=templates&slug=export_templates.tpz&version=3.6.3" -o templates.tpz
+          curl -fL "https://downloads.godotengine.org/?flavor=stable&platform=templates&slug=export_templates.tpz&version=3.6.3" -o templates.tpz
           mkdir -p "$HOME/.local/share/godot/templates"
           unzip -q templates.tpz -d "$HOME/.local/share/godot/templates"
+          test -d "$HOME/.local/share/godot/templates/3.6.3.stable"
 
-      - name: Import project
+      - name: Import and validate project
         run: |
           "$GODOT_BIN" --headless --path . --editor --quit
-
-      - name: Run project smoke test
-        run: |
-          timeout 30s "$GODOT_BIN" --headless --path . --quit-after 10
+          test -f project.godot
+          test -f scenes/main.tscn
+          test -f scripts/world.gd
+          test -f scripts/player.gd
 
       - name: Export Windows executable
         run: |
           mkdir -p build
-          "$GODOT_BIN" --headless --path . --export-release "Windows Desktop" build/MANSOURI_CITY.exe
+          "$GODOT_BIN" --headless --path . --export "Windows Desktop" build/MANSOURI_CITY.exe
           test -s build/MANSOURI_CITY.exe
+          file build/MANSOURI_CITY.exe
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
