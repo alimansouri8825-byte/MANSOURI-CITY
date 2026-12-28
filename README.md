@@ -28,7 +28,7 @@ Click the game window to capture the mouse again.
 
 The GitHub Actions workflow exports a Windows x64 executable and uploads a ZIP containing `MANSOURI_CITY.exe`.
 
-Download the latest successful build from **Actions → Build MANSOURI CITY for Windows → Artifacts**. A tagged version (`v*`) also publishes a GitHub Release.
+Download the latest successful build from **Actions → Build Windows Game → Artifacts**. The verified Windows x64 artifact is attached to workflow run #19. A tagged version (`v*`) also publishes a GitHub Release.
 
 ## Run from source
 
