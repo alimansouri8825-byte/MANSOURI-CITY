@@ -133,3 +133,5 @@ func _create_hud():
     controls.add_color_override("font_color", Color(0.82, 0.86, 0.84))
     layer.add_child(controls)
     add_child(layer)
+
+    print("MANSOURI_CITY_RUNTIME_OK")
