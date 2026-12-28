@@ -1,6 +1,10 @@
 extends Spatial
 
 const PLAYER_SCENE = preload("res://scenes/player.tscn")
+var traffic_cars = []
+var pedestrians = []
+var signal_sets = []
+var signal_clock = 0.0
 
 func _ready():
     _create_environment()
@@ -8,10 +12,47 @@ func _ready():
     _create_roads()
     _create_buildings()
     _create_props()
+    _create_city_expansion()
+    _create_traffic()
+    _create_pedestrians()
+    _create_traffic_lights()
     var player = PLAYER_SCENE.instance()
     player.translation = Vector3(0, 0.15, 8)
     add_child(player)
     _create_hud()
+    print("MANSOURI_CITY_RUNTIME_OK | traffic=%d | pedestrians=%d" % [traffic_cars.size(), pedestrians.size()])
+
+func _process(delta):
+    signal_clock += delta
+    for car_data in traffic_cars:
+        var car = car_data["node"]
+        if car_data["axis"] == "z":
+            car.translation.z += car_data["speed"] * delta
+            if car.translation.z > 48:
+                car.translation.z = -48
+            elif car.translation.z < -48:
+                car.translation.z = 48
+        else:
+            car.translation.x += car_data["speed"] * delta
+            if car.translation.x > 48:
+                car.translation.x = -48
+            elif car.translation.x < -48:
+                car.translation.x = 48
+
+    for ped_data in pedestrians:
+        var ped = ped_data["node"]
+        ped.translation.z += ped_data["direction"] * ped_data["speed"] * delta
+        if ped.translation.z > ped_data["max_z"]:
+            ped_data["direction"] = -1.0
+        elif ped.translation.z < ped_data["min_z"]:
+            ped_data["direction"] = 1.0
+        ped.rotation.y = 0.0 if ped_data["direction"] > 0 else PI
+
+    if signal_clock >= 8.0:
+        signal_clock = 0.0
+        for signal_data in signal_sets:
+            signal_data["green"].visible = not signal_data["green"].visible
+            signal_data["red"].visible = not signal_data["red"].visible
 
 func _material(color, roughness = 0.9):
     var mat = SpatialMaterial.new()
@@ -36,6 +77,17 @@ func _box(parent, name, size, pos, color):
     body.add_child(collision)
     parent.add_child(body)
     return body
+
+func _mesh_box(parent, name, size, pos, color):
+    var visual = MeshInstance.new()
+    visual.name = name
+    var mesh = CubeMesh.new()
+    mesh.size = size
+    visual.mesh = mesh
+    visual.material_override = _material(color, 0.55)
+    visual.translation = pos
+    parent.add_child(visual)
+    return visual
 
 func _create_environment():
     var env = Environment.new()
@@ -115,8 +167,104 @@ func _create_props():
     _box(self, "Field_Line", Vector3(0.12, 0.03, 12), Vector3(-43, 0.12, -2), Color(0.85, 0.85, 0.78))
 
     for x in [-12, 12]:
-        var pole = _box(self, "Street_Light", Vector3(0.18, 7, 0.18), Vector3(x, 3.5, -12), Color(0.18, 0.19, 0.2))
+        _box(self, "Street_Light", Vector3(0.18, 7, 0.18), Vector3(x, 3.5, -12), Color(0.18, 0.19, 0.2))
         _box(self, "Street_Light_Arm", Vector3(1.5, 0.15, 0.15), Vector3(x + 0.65, 6.7, -12), Color(0.18, 0.19, 0.2))
+
+func _create_city_expansion():
+    var district_names = ["HIGH HILLS", "DOWNTOWN", "INDUSTRIAL PORT", "SUNSET BEACH"]
+    var district_colors = [Color(0.50, 0.49, 0.42), Color(0.34, 0.43, 0.50), Color(0.42, 0.40, 0.37), Color(0.68, 0.48, 0.35)]
+    var district_positions = [Vector3(-58, 0, -58), Vector3(58, 0, -58), Vector3(-58, 0, 58), Vector3(58, 0, 58)]
+    for d in range(district_names.size()):
+        var origin = district_positions[d]
+        _box(self, district_names[d].replace(" ", "_") + "_Plaza", Vector3(30, 0.18, 30), Vector3(origin.x, 0.0, origin.z), Color(0.25, 0.29, 0.28))
+        for i in range(4):
+            var h = 8.0 + float((i + d) % 4) * 4.0
+            var offset = Vector3(-9.0 + float(i % 2) * 18.0, h * 0.5, -9.0 + float(i / 2) * 18.0)
+            var size = Vector3(7.0, h, 7.0)
+            _box(self, district_names[d].replace(" ", "_") + "_Building_" + str(i), size, origin + offset, district_colors[d])
+            _add_windows(origin + offset - Vector3(0, h * 0.5, 0), size.x, h)
+        var sign = Label3D.new()
+        sign.text = district_names[d]
+        sign.translation = origin + Vector3(0, 7, -16)
+        sign.font_size = 48
+        sign.modulate = Color(0.9, 0.85, 0.65)
+        add_child(sign)
+
+func _create_car(index, position, axis, speed, color):
+    var car = Spatial.new()
+    car.name = "Traffic_Car_%02d" % index
+    car.translation = position
+    add_child(car)
+    _mesh_box(car, "Body", Vector3(2.0, 0.75, 4.0), Vector3(0, 0.75, 0), color)
+    _mesh_box(car, "Cabin", Vector3(1.55, 0.65, 1.8), Vector3(0, 1.35, -0.15), Color(0.12, 0.18, 0.22))
+    _mesh_box(car, "Front_Bumper", Vector3(1.9, 0.2, 0.18), Vector3(0, 0.45, -2.05), Color(0.08, 0.08, 0.08))
+    _mesh_box(car, "Rear_Bumper", Vector3(1.9, 0.2, 0.18), Vector3(0, 0.45, 2.05), Color(0.08, 0.08, 0.08))
+    for side in [-1, 1]:
+        for end in [-1, 1]:
+            _mesh_box(car, "Wheel", Vector3(0.28, 0.62, 0.62), Vector3(float(side) * 1.05, 0.42, float(end) * 1.25), Color(0.035, 0.035, 0.04))
+    if axis == "x":
+        car.rotation.y = PI * 0.5
+    traffic_cars.append({"node": car, "axis": axis, "speed": speed})
+
+func _create_traffic():
+    var car_colors = [Color(0.72, 0.12, 0.10), Color(0.12, 0.28, 0.62), Color(0.75, 0.72, 0.62), Color(0.12, 0.13, 0.14), Color(0.62, 0.48, 0.12)]
+    for i in range(6):
+        var lane_x = -4.2 if i % 2 == 0 else 4.2
+        var z = -42.0 + float(i) * 15.0
+        var speed = 5.0 + float(i % 3) * 1.4
+        if i % 2 == 1:
+            speed = -speed
+        _create_car(i, Vector3(lane_x, 0, z), "z", speed, car_colors[i % car_colors.size()])
+    for i in range(4):
+        var x = -42.0 + float(i) * 27.0
+        _create_car(i + 6, Vector3(x, 0, -31.0), "x", 5.5 + float(i % 2) * 1.5, car_colors[(i + 2) % car_colors.size()])
+
+func _create_pedestrians():
+    var skin_colors = [Color(0.68, 0.46, 0.34), Color(0.48, 0.31, 0.23), Color(0.82, 0.65, 0.48)]
+    var shirt_colors = [Color(0.12, 0.32, 0.62), Color(0.65, 0.16, 0.12), Color(0.18, 0.45, 0.28), Color(0.7, 0.62, 0.38)]
+    for i in range(18):
+        var side = -1.0 if i % 2 == 0 else 1.0
+        var ped = Spatial.new()
+        ped.name = "City_Pedestrian_%02d" % i
+        ped.translation = Vector3(side * 9.7, 0.18, -42.0 + float(i) * 5.0)
+        add_child(ped)
+        var torso = MeshInstance.new()
+        var torso_mesh = CapsuleMesh.new()
+        torso_mesh.radius = 0.24
+        torso_mesh.mid_height = 0.7
+        torso.mesh = torso_mesh
+        torso.translation = Vector3(0, 0.72, 0)
+        torso.material_override = _material(shirt_colors[i % shirt_colors.size()])
+        ped.add_child(torso)
+        var head = MeshInstance.new()
+        var head_mesh = SphereMesh.new()
+        head_mesh.radius = 0.18
+        head.mesh = head_mesh
+        head.translation = Vector3(0, 1.28, 0)
+        head.material_override = _material(skin_colors[i % skin_colors.size()])
+        ped.add_child(head)
+        pedestrians.append({"node": ped, "speed": 1.0 + float(i % 4) * 0.18, "direction": 1.0 if i % 2 == 0 else -1.0, "min_z": -48.0, "max_z": 48.0})
+
+func _create_traffic_lights():
+    for x in [-10.0, 10.0]:
+        var pole = _box(self, "Traffic_Light_Pole", Vector3(0.18, 5.0, 0.18), Vector3(x, 2.5, -20.0), Color(0.12, 0.13, 0.14))
+        _box(self, "Traffic_Light_Housing", Vector3(0.65, 1.8, 0.5), Vector3(x, 4.7, -20.0), Color(0.06, 0.06, 0.065))
+        var red = MeshInstance.new()
+        var red_mesh = SphereMesh.new()
+        red_mesh.radius = 0.2
+        red.mesh = red_mesh
+        red.translation = Vector3(x, 5.2, -19.72)
+        red.material_override = _material(Color(0.95, 0.08, 0.04), 0.3)
+        add_child(red)
+        var green = MeshInstance.new()
+        var green_mesh = SphereMesh.new()
+        green_mesh.radius = 0.2
+        green.mesh = green_mesh
+        green.translation = Vector3(x, 4.2, -19.72)
+        green.material_override = _material(Color(0.08, 0.85, 0.24), 0.3)
+        green.visible = false
+        add_child(green)
+        signal_sets.append({"red": red, "green": green})
 
 func _create_hud():
     var layer = CanvasLayer.new()
@@ -133,5 +281,3 @@ func _create_hud():
     controls.add_color_override("font_color", Color(0.82, 0.86, 0.84))
     layer.add_child(controls)
     add_child(layer)
-
-    print("MANSOURI_CITY_RUNTIME_OK")
