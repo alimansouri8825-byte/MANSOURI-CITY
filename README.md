@@ -39,3 +39,6 @@ Download the latest successful ZIP from **Actions → Build and test Windows gam
 ## Project status
 
 This is an evolving early open-world prototype. The current districts are compact procedural blockouts and the traffic/pedestrian systems are lightweight ambient simulations. This is not a finished AAA game and does not contain GTA maps, characters, logos or proprietary assets.
+
+
+The CI graphical smoke test uses Mesa software rendering in a virtual display; this supplements, but does not replace, a real Windows hardware test.
