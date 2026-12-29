@@ -60,148 +60,87 @@ window.addEventListener('game-ready',()=>{window.__cityReady=true;document.getEl
 window.addEventListener('game-error',e=>{window.__cityReady=false;document.getElementById('start').disabled=false;document.getElementById('continue').disabled=false;statusText.textContent='خطای راه‌اندازی: '+e.detail;});
 </script>
 <script>
-(async () => {
-  let pc;
-  try {
-    pc = await import("https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs");
-  } catch (loadError) {
-    const message = 'بارگذاری موتور PlayCanvas ناموفق بود: ' + (loadError && loadError.message ? loadError.message : loadError);
-    const status = document.getElementById('menuStatus');
-    if (status) status.textContent = message;
-    window.dispatchEvent(new CustomEvent('game-error', { detail: message }));
-    return;
-  }
-  (() => {
+/* MANSOURI ENGINE — standalone WebGL renderer; no external engine/CDN */
+(() => {
 'use strict';
-const status = document.getElementById('menuStatus');
-const fail = (message) => { status.textContent = message; window.dispatchEvent(new CustomEvent('game-error', { detail: message })); };
-try {
-  const canvas = document.createElement('canvas');
-  canvas.id = 'city-game';
-  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;touch-action:none;';
-  document.body.appendChild(canvas);
-  const app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias:false, powerPreference:'low-power', alpha:false } });
-  app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
-  app.setCanvasResolution(pc.RESOLUTION_AUTO);
-  window.addEventListener('resize', () => app.resizeCanvas());
-  app.scene.ambientLight = new pc.Color(0.48,0.5,0.55);
-  app.scene.toneMapping = pc.TONEMAP_LINEAR;
-
-  function material(name, hex, metalness=0, shininess=25) {
-    const m = new pc.StandardMaterial(); m.name=name;
-    const c=new pc.Color(); c.fromString(hex); m.diffuse=c;
-    m.metalness=metalness; m.shininess=shininess; m.update(); return m;
-  }
-  const mats = {
-    grass:material('Ground','#58694f'), road:material('Asphalt','#30363c'),
-    line:material('Road markings','#d7d4c7'), red:material('Zayron red','#c51f32',0.35,75),
-    glass:material('Blue glass','#315363',0.2,65), rubber:material('Tires','#101215'),
-    metal:material('Metal','#9ca9ae',0.55,70), skin:material('Zayron','#bd8967'),
-    clothes:material('Clothes','#172b42'), roof:material('Roof','#4b535d')
-  };
-  const palette=['#737b80','#887d70','#64747b','#817f72','#6c727d','#927f75'].map((c,i)=>material('Building '+i,c));
-  function entity(name,type,parent,pos,scale,mat,euler) {
-    const e=new pc.Entity(name); e.addComponent('render',{type});
-    if(mat)e.render.material=mat;
-    if(parent)parent.addChild(e);else app.root.addChild(e);
-    if(pos)e.setLocalPosition(pos[0],pos[1],pos[2]);
-    if(scale)e.setLocalScale(scale[0],scale[1],scale[2]);
-    if(euler)e.setLocalEulerAngles(euler[0],euler[1],euler[2]);
-    return e;
-  }
-  entity('City ground','box',null,[0,-0.5,0],[2400,1,2400],mats.grass);
-  for(let i=-5;i<=5;i++){
-    const p=i*190;
-    entity('North south road','box',null,[p,0,0],[25,0.12,2400],mats.road);
-    entity('East west road','box',null,[0,0,p],[2400,0.12,25],mats.road);
-    for(let k=-5;k<=5;k++){const q=k*190;
-      entity('Road dash','box',null,[p,0.08,q],[0.18,0.04,5],mats.line);
-      entity('Road dash','box',null,[q,0.08,p],[5,0.04,0.18],mats.line);
-    }
-  }
-  for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
-    if((gx+gz)%4===0)continue;
-    const x=gx*190+(gx%2?48:-48),z=gz*190+(gz%2?48:-48);
-    const w=48+((gx*7+gz*3+90)%18),d=48+((gx*5-gz*7+90)%18);
-    const floors=2+(Math.abs(gx*3+gz*5)%6),h=floors*8;
-    const b=entity('City building','box',null,[x,h/2,z],[w,h,d],palette[Math.abs(gx*3+gz*5)%palette.length]);
-    entity('Building roof','box',null,[x,h+0.45,z],[w+1,0.9,d+1],mats.roof);
-    for(let floor=1;floor<floors;floor+=2)entity('Facade strip','box',b,[0,(floor-floors/2)*8,0],[1.01,0.22,1.01],mats.metal);
-  }
-
-  const car=new pc.Entity('ZAYRON red sports car');app.root.addChild(car);
-  entity('Car body','box',car,[0,0.78,0],[2.25,0.72,4.7],mats.red);
-  entity('Car cabin','box',car,[0,1.45,-0.18],[1.72,0.72,2.25],mats.glass);
-  entity('Hood','box',car,[0,1.12,1.55],[2.08,0.12,1.1],mats.red);
-  entity('Front grille','box',car,[0,0.72,2.38],[0.9,0.28,0.08],mats.rubber);
-  for(const x of [-1,1]){
-    for(const z of [-1.48,1.48])entity('Wheel','cylinder',car,[x*1.12,0.48,z],[0.78,0.28,0.78],mats.rubber,[0,0,90]);
-    entity('Headlight','box',car,[x*0.72,0.93,2.37],[0.42,0.16,0.08],mats.line);
-  }
-  car.setPosition(0,0,10);
-  const player=new pc.Entity('ZAYRON');app.root.addChild(player);
-  entity('Player torso','capsule',player,[0,0.9,0],[0.68,1.45,0.68],mats.clothes);
-  entity('Player head','sphere',player,[0,1.85,0],[0.52,0.52,0.52],mats.skin);
-  entity('Player hair','sphere',player,[0,2.04,-0.04],[0.54,0.24,0.54],mats.rubber);
-  player.setPosition(-4,0,5);
-
-  const camera=new pc.Entity('Third person camera');
-  camera.addComponent('camera',{clearColor:new pc.Color(0.42,0.58,0.67),farClip:2200,fov:65});
-  app.root.addChild(camera);
-  const sun=new pc.Entity('Sun');
-  sun.addComponent('light',{type:'directional',color:new pc.Color(1,0.94,0.82),intensity:1.15,castShadows:false});
-  app.root.addChild(sun);sun.setEulerAngles(42,-35,0);
-
-  const keyboard=new pc.Keyboard(window);
-  let driving=false,speed=0,yaw=0,lastSave=0;
-  const stateEl=document.getElementById('state');
-  function setState(){stateEl.textContent=driving?'داخل خودرو':'پیاده';}
-  function toggleCar(){
-    if(!driving&&player.getPosition().distance(car.getPosition())<5){driving=true;player.enabled=false;}
-    else if(driving){driving=false;const p=car.getPosition();player.enabled=true;player.setPosition(p.x+3,0,p.z);speed=0;}
-    setState();
-  }
-  window.__loadCitySave=()=>{
-    try{const s=JSON.parse(localStorage.getItem('mansouri-city-save')||'null');if(!s)return false;
-      if(s.car){car.setPosition(s.car.x||0,0,s.car.z||10);yaw=s.car.yaw||0;car.setEulerAngles(0,yaw,0);}
-      if(s.player)player.setPosition(s.player.x||-4,0,s.player.z||5);
-      driving=!!s.driving;player.enabled=!driving;setState();return true;
-    }catch(_){return false;}
-  };
-  function save(){try{const cp=car.getPosition(),pp=player.getPosition();localStorage.setItem('mansouri-city-save',JSON.stringify({car:{x:cp.x,z:cp.z,yaw},player:{x:pp.x,z:pp.z},driving}));}catch(_){}}
-  app.on('update',dt=>{
-    dt=Math.min(dt,0.04);
-    const forward=keyboard.isPressed(pc.KEY_W)||keyboard.isPressed(pc.KEY_UP);
-    const back=keyboard.isPressed(pc.KEY_S)||keyboard.isPressed(pc.KEY_DOWN);
-    const left=keyboard.isPressed(pc.KEY_A)||keyboard.isPressed(pc.KEY_LEFT);
-    const right=keyboard.isPressed(pc.KEY_D)||keyboard.isPressed(pc.KEY_RIGHT);
-    if(keyboard.wasPressed(pc.KEY_E))toggleCar();
-    if(driving){
-      const throttle=(forward?1:0)-(back?1:0),steer=(right?1:0)-(left?1:0);
-      speed+=throttle*22*dt;speed*=Math.pow(throttle?0.995:0.975,dt*60);speed=pc.math.clamp(speed,-7,24);
-      if(Math.abs(speed)>0.2)yaw+=steer*dt*1.55*Math.min(1,Math.abs(speed)/7)*(speed>=0?1:-1);
-      car.setEulerAngles(0,yaw,0);const p=car.getPosition();car.setPosition(p.x+Math.sin(yaw)*speed*dt,0,p.z+Math.cos(yaw)*speed*dt);
-    }else{
-      let x=(right?1:0)-(left?1:0),z=(back?1:0)-(forward?1:0),n=Math.hypot(x,z);
-      if(n){x/=n;z/=n;const step=(keyboard.isPressed(pc.KEY_SHIFT)?9:5.5)*dt,p=player.getPosition();
-        player.setPosition(p.x+x*step,0,p.z+z*step);player.setEulerAngles(0,Math.atan2(x,-z)*180/Math.PI+180,0);}
-    }
-    const target=driving?car.getPosition():player.getPosition();
-    const focusYaw=driving?yaw:player.getEulerAngles().y*Math.PI/180;
-    camera.setPosition(target.x-Math.sin(focusYaw)*11,target.y+6.2,target.z-Math.cos(focusYaw)*11);
-    camera.lookAt(target.x,target.y+1.6,target.z);
-    const now=Date.now();if(now-lastSave>2500){lastSave=now;save();}
-  });
-  app.start();window.__cityReady=true;status.textContent='PlayCanvas آماده است — شهر سه‌بعدی بارگذاری شد.';
-  window.dispatchEvent(new Event('game-ready'));
-}catch(error){console.error(error);fail('خطای راه‌اندازی PlayCanvas: '+(error&&error.message?error.message:error));}
-  })();
-})().catch(error => {
-  console.error('MANSOURI CITY startup error:', error);
-  const message = 'خطای راه‌اندازی بازی: ' + (error && error.message ? error.message : error);
-  const status = document.getElementById('menuStatus');
-  if (status) status.textContent = message;
-  window.dispatchEvent(new CustomEvent('game-error', { detail: message }));
-});
+const status=document.getElementById('menuStatus');
+const fail=(m)=>{console.error('[MANSOURI ENGINE]',m);status.textContent='خطای موتور: '+m;window.dispatchEvent(new CustomEvent('game-error',{detail:m}));};
+try{
+ const canvas=document.createElement('canvas');canvas.id='city-game';
+ canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;touch-action:none';
+ document.body.appendChild(canvas);
+ const gl=canvas.getContext('webgl',{antialias:true,alpha:false,powerPreference:'high-performance'})||canvas.getContext('experimental-webgl');
+ if(!gl)throw Error('مرورگر WebGL را پشتیبانی نمی‌کند');
+ const vs=`
+ attribute vec3 aPos; attribute vec3 aNormal;
+ uniform mat4 uMVP; uniform mat4 uModel;
+ varying vec3 vNormal; varying vec3 vWorld;
+ void main(){vec4 w=uModel*vec4(aPos,1.0);vWorld=w.xyz;vNormal=mat3(uModel)*aNormal;gl_Position=uMVP*vec4(aPos,1.0);}
+ `;
+ const fs=`
+ precision mediump float; uniform vec3 uColor; uniform vec3 uLight; uniform float uNight;
+ varying vec3 vNormal; varying vec3 vWorld;
+ void main(){float d=max(dot(normalize(vNormal),normalize(uLight)),0.0);float amb=mix(.48,.22,uNight);float light=amb+d*mix(.72,.48,uNight);vec3 c=uColor*light;float fog=smoothstep(180.0,650.0,length(vWorld.xz));vec3 sky=mix(vec3(.48,.68,.78),vec3(.018,.035,.075),uNight);gl_FragColor=vec4(mix(c,sky,fog*.72),1.0);}
+ `;
+ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+ const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
+ const loc={p:gl.getAttribLocation(prog,'aPos'),n:gl.getAttribLocation(prog,'aNormal'),m:gl.getUniformLocation(prog,'uMVP'),model:gl.getUniformLocation(prog,'uModel'),color:gl.getUniformLocation(prog,'uColor'),light:gl.getUniformLocation(prog,'uLight'),night:gl.getUniformLocation(prog,'uNight')};
+ const verts=[],norms=[],inds=[];
+ const faces=[[[0,0,1],[[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]]],[[0,0,-1],[[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]]],[[1,0,0],[[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5]]],[[-1,0,0],[[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5]]],[[0,1,0],[[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5]]],[[0,-1,0],[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]]]];
+ faces.forEach((f)=>{let b=verts.length/3;f[1].forEach(v=>{verts.push(...v);norms.push(...f[0]);});inds.push(b,b+1,b+2,b,b+2,b+3);});
+ const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,0,0);
+ const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(norms),gl.STATIC_DRAW);gl.enableVertexAttribArray(loc.n);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,0,0);
+ const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(inds),gl.STATIC_DRAW);
+ const objects=[];
+ const add=(x,y,z,sx,sy,sz,color,rot=0)=>objects.push({x,y,z,sx,sy,sz,color,rot});
+ const C={grass:[.16,.27,.19],road:[.075,.085,.10],line:[.82,.8,.68],red:[.72,.035,.065],glass:[.035,.13,.19],rubber:[.018,.022,.028],metal:[.42,.48,.52],skin:[.62,.39,.27],cloth:[.035,.075,.14],roof:[.22,.25,.29],white:[.8,.82,.84],lamp:[1,.68,.24]};
+ add(0,-.7,0,1500,1,1500,C.grass);
+ for(let i=-5;i<=5;i++){let p=i*120;add(p,-.04,0,15,.12,1300,C.road);add(0,-.035,p,1300,.12,15,C.road);for(let k=-5;k<=5;k++){let q=k*120;add(p,.035,q, .18,.025,4,C.line);add(q,.035,p,4,.025,.18,C.line);}}
+ for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){if((x+z)%4===0)continue;let px=x*120+(x%2?34:-34),pz=z*120+(z%2?34:-34),w=24+((x*7+z*3+80)%15),d=25+((x*5-z*7+80)%16),h=18+Math.abs(x*3+z*5)%7*9;let col=[[.32,.36,.39],[.39,.33,.28],[.25,.36,.4],[.4,.39,.33],[.31,.33,.4]][Math.abs(x*3+z*5)%5];add(px,h/2,pz,w,h,d,col);add(px,h+.25,pz,w+.5,.5,d+.5,C.roof);for(let y=5;y<h;y+=8){add(px,y,pz,w+.08,.28,d+.08,C.metal);}}
+ // Vehicle, driver and character are dynamic scene objects
+ const dyn=[];
+ const D=(x,y,z,sx,sy,sz,color,rot=0)=>{let o={x,y,z,sx,sy,sz,color,rot};dyn.push(o);return o;};
+ const car={x:0,z:10,yaw:0}; 
+ const player={x:-4,z:5,yaw:0};let driving=false,speed=0;
+ const state=document.getElementById('state');
+ const key={};window.addEventListener('keydown',e=>{key[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyE'&&!e.repeat)toggleCar();});
+ window.addEventListener('keyup',e=>key[e.code]=false);
+ function toggleCar(){if(!driving&&Math.hypot(player.x-car.x,player.z-car.z)<5){driving=true;}else if(driving){driving=false;player.x=car.x+3;player.z=car.z;speed=0;}state.textContent=driving?'داخل خودرو':'پیاده';}
+ window.__loadCitySave=()=>{try{let s=JSON.parse(localStorage.getItem('mansouri-city-save')||'null');if(!s)return false;Object.assign(car,s.car||{});Object.assign(player,s.player||{});driving=!!s.driving;state.textContent=driving?'داخل خودرو':'پیاده';return true;}catch(e){return false;}};
+ let last=performance.now(),saveAt=0,night=0;
+ function matMul(a,b){let o=new Float32Array(16);for(let r=0;r<4;r++)for(let c=0;c<4;c++)o[c*4+r]=a[r]*b[c*4+0]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
+ function perspective(f,asp,n,far){let t=1/Math.tan(f/2),o=new Float32Array(16);o[0]=t/asp;o[5]=t;o[10]=(far+n)/(n-far);o[11]=-1;o[14]=2*far*n/(n-far);return o;}
+ function lookAt(ex,ey,ez,cx,cy,cz){let zx=ex-cx,zy=ey-cy,zz=ez-cz,l=Math.hypot(zx,zy,zz)||1;zx/=l;zy/=l;zz/=l;let xx=zz,xy=0,xz=-zx;l=Math.hypot(xx,xz)||1;xx/=l;xz/=l;let yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;return new Float32Array([xx,yx,zx,0,xy,yy,zy,0,xz,yz,zz,0,-(xx*ex+xy*ey+xz*ez),-(yx*ex+yy*ey+yz*ez),-(zx*ex+zy*ey+zz*ez),1]);}
+ function model(o){let c=Math.cos(o.rot||0),s=Math.sin(o.rot||0);return new Float32Array([c*o.sx,0,-s*o.sx,0,0,o.sy,0,0,s*o.sz,0,c*o.sz,0,o.x,o.y,o.z,1]);}
+ function draw(o,vp){let m=model(o),mvp=matMul(vp,m);gl.uniformMatrix4fv(loc.model,false,m);gl.uniformMatrix4fv(loc.m,false,mvp);gl.uniform3fv(loc.color,o.color);gl.drawElements(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0);}
+ function resize(){let w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),d=Math.min(devicePixelRatio||1,1.5);let W=Math.floor(w*d),H=Math.floor(h*d);if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;gl.viewport(0,0,W,H);}}
+ function update(now){let dt=Math.min((now-last)/1000,.04);last=now;
+  let f=key.KeyW||key.ArrowUp,b=key.KeyS||key.ArrowDown,l=key.KeyA||key.ArrowLeft,r=key.KeyD||key.ArrowRight;
+  if(driving){speed+=(Number(f)-Number(b))*19*dt;speed*=Math.pow((f||b)?.994:.965,dt*60);speed=Math.max(-8,Math.min(25,speed));if(Math.abs(speed)>.2)car.yaw+=(Number(r)-Number(l))*dt*1.5*(speed>=0?1:-1);car.x+=Math.sin(car.yaw)*speed*dt;car.z+=Math.cos(car.yaw)*speed*dt;}
+  else{let dx=Number(r)-Number(l),dz=Number(b)-Number(f),n=Math.hypot(dx,dz);if(n){let v=(key.ShiftLeft||key.ShiftRight)?10:6;dx/=n;dz/=n;player.x+=dx*v*dt;player.z+=dz*v*dt;player.yaw=Math.atan2(dx,-dz)+Math.PI;}}
+  if(now-saveAt>3000){saveAt=now;try{localStorage.setItem('mansouri-city-save',JSON.stringify({car,player,driving}));}catch(e){}}
+  night=(Math.sin(now*.000035)+1)/2;
+  const tx=driving?car.x:player.x,tz=driving?car.z:player.z,yaw=driving?car.yaw:player.yaw;
+  const ex=tx-Math.sin(yaw)*10,ey=7.2,ez=tz-Math.cos(yaw)*10;
+  resize();gl.enable(gl.DEPTH_TEST);gl.clearColor(.27*(1-night)+.018*night,.48*(1-night)+.028*night,.62*(1-night)+.07*night,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const p=perspective(65*Math.PI/180,canvas.width/canvas.height,.1,1800),v=lookAt(ex,ey,ez,tx,1.4,tz),vp=matMul(p,v);
+  gl.uniform3f(loc.light,-.4,.85,-.3);gl.uniform1f(loc.night,night);
+  for(let i=0;i<objects.length;i++)draw(objects[i],vp);
+  dyn.length=0;
+  // Red sports car: body, cabin, hood, lights and four wheels
+  const cx=car.x,cz=car.z,cy=car.yaw,cs=Math.sin(cy),cc=Math.cos(cy);
+  const part=(ox,oy,oz,sx,sy,sz,col)=>D(cx+ox*cc+oz*cs,oy,cz-ox*cs+oz*cc,sx,sy,sz,col,cy);
+  part(0,.78,0,2.25,.72,4.6,C.red);part(0,1.4,-.25,1.7,.72,2.1,C.glass);part(0,1.15,1.55,2.05,.14,1,C.red);part(0,.7,2.33,.9,.22,.08,C.rubber);
+  for(let x of [-1,1])for(let z of [-1.45,1.45])part(x*1.1,.48,z,.34,.78,.78,C.rubber);
+  for(let x of [-.72,.72])part(x,.94,2.34,.4,.16,.08,C.lamp);
+  if(!driving){let px=player.x,pz=player.z;D(px,.92,pz,.62,1.35,.42,C.cloth,player.yaw);D(px,1.83,pz,.48,.48,.48,C.skin);D(px,2.04,pz-.03,.5,.2,.5,C.rubber);}
+  for(let i=0;i<dyn.length;i++)draw(dyn[i],vp);
+  requestAnimationFrame(update);
+ }
+ gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.enable(gl.DEPTH_TEST);
+ requestAnimationFrame(update);
+ window.__cityReady=true;status.textContent='MANSOURI ENGINE آماده است — شهر سه‌بعدی بارگذاری شد.';window.dispatchEvent(new Event('game-ready'));
+}catch(e){fail(e&&e.message?e.message:String(e));}
+})();
 </script>
 </body></html>
