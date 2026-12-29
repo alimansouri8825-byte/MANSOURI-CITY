@@ -28,7 +28,7 @@ material/0 = null
 translation = Vector3( 0, 1.55, 0 )
 
 [node name="Camera" type="Camera" parent="CameraPivot"]
-translation = Vector3( 0, 2.15, 5.2 )
-rotation = Vector3( -0.22, 0, 0 )
+translation = Vector3( 0, 0.35, 5.2 )
+rotation = Vector3( 0, 0, 0 )
 current = true
 fov = 75.0
