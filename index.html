@@ -34,18 +34,57 @@ canvas{display:block}#hud{position:fixed;z-index:3;top:12px;right:12px;padding:1
 <div id="help">WASD حرکت · موس را بکش تا دوربین بچرخد · E سوار/پیاده · Shift دویدن</div>
 <div id="brand-splash"><div class="splash-inner"><img class="splash-logo" src="./assets/mansouri-game-logo.svg" alt="MANSOURI GAME"><div class="splash-line"></div><div class="splash-caption">PRESENTS</div></div></div><div id="intro"><div class="menu-wrap"><img class="menu-brand-logo" src="./assets/mansouri-game-logo.svg" alt="MANSOURI GAME logo"><div class="menu-kicker">MANSOURI GAME PRESENTS</div><div class="menu-logo">MANSOURI <span>CITY</span></div><div class="menu-sub">AN OPEN WORLD STORY · PROTOTYPE 0.1</div><div class="menu-rule"></div><div class="menu-buttons"><button class="menu-btn" id="start"><b>01</b> شروع بازی</button><button class="menu-btn" id="continue"><b>02</b> ادامه بازی</button><button class="menu-btn" id="settings"><b>03</b> تنظیمات</button><button class="menu-btn" id="about"><b>04</b> درباره بازی</button><button class="menu-btn" id="exit"><b>05</b> خروج</button></div><div class="menu-status" id="menuStatus">در حال بارگذاری شهر...</div><div class="menu-footer">ZAYRON'S CITY · TEHRAN TIME</div></div><div class="menu-modal" id="settingsModal"><div class="modal-card"><h2>تنظیمات</h2><p>کنترل‌ها: حرکت با W A S D یا کلیدهای جهت‌نما<br>دویدن: Shift<br>سوار و پیاده شدن از خودرو: E<br>چرخاندن دوربین: نگه‌داشتن کلیک چپ موس و کشیدن</p><button class="modal-close" data-close>بازگشت</button></div></div><div class="menu-modal" id="aboutModal"><div class="modal-card"><h2>MANSOURI CITY</h2><p>یک پروژه جهان‌باز در حال توسعه از MANSOURI GAME.<br>در این نسخه آزمایشی می‌توانی خیابان مرکزی را بگردی، زایرون را حرکت بدهی و سوار خودروی اسپرت قرمز شوی.</p><button class="modal-close" data-close>بازگشت</button></div></div><div class="menu-modal" id="exitModal"><div class="modal-card"><h2>خروج از بازی</h2><p>برای بستن بازی می‌توانی این زبانه را ببندی.</p><button class="modal-close" data-close>باشه</button></div></div></div>
 <script>
-const intro=document.getElementById('intro'),statusText=document.getElementById('menuStatus');
-function enterGame(){intro.style.display='none';}
+const intro=document.getElementById('intro'),statusText=document.getElementById('menuStatus');window.__cityReady=false;document.getElementById('hud').style.display='none';document.getElementById('help').style.display='none';
+function enterGame(){if(!window.__cityReady){statusText.textContent='شهر هنوز آماده نیست؛ چند لحظه صبر کن.';return;}intro.style.display='none';document.getElementById('hud').style.display='block';document.getElementById('help').style.display='block';}
 document.getElementById('start').addEventListener('click',enterGame);
 document.getElementById('continue').addEventListener('click',()=>{if(window.__loadCitySave){const ok=window.__loadCitySave();if(!ok)statusText.textContent='هنوز ذخیره‌ای وجود ندارد؛ بازی از ابتدا شروع می‌شود.';}enterGame();});
 document.getElementById('settings').addEventListener('click',()=>document.getElementById('settingsModal').classList.add('show'));
 document.getElementById('about').addEventListener('click',()=>document.getElementById('aboutModal').classList.add('show'));
 document.getElementById('exit').addEventListener('click',()=>document.getElementById('exitModal').classList.add('show'));
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('.menu-modal').classList.remove('show')));
-window.addEventListener('game-ready',()=>{document.getElementById('start').disabled=false;document.getElementById('continue').disabled=false;statusText.textContent='شهر آماده است — خوش آمدی زایرون.';});
-window.addEventListener('game-error',e=>{document.getElementById('start').disabled=false;document.getElementById('continue').disabled=false;statusText.textContent='خطای بارگذاری موتور سه‌بعدی: '+e.detail;});
+window.addEventListener('game-ready',()=>{window.__cityReady=true;document.getElementById('start').disabled=false;document.getElementById('continue').disabled=false;statusText.textContent='شهر آماده است — خوش آمدی زایرون.';});
+window.addEventListener('game-error',e=>{window.__cityReady=false;document.getElementById('start').disabled=false;document.getElementById('continue').disabled=false;statusText.textContent='خطای راه‌اندازی: '+e.detail;});
 </script>
 <script>
+
+function bootFallback(reason){
+ try{
+  const old=document.querySelector('canvas');if(old)old.remove();
+  const cv=document.createElement('canvas');cv.id='fallback-game';cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;background:#8ca9b5';document.body.appendChild(cv);
+  const ctx=cv.getContext('2d');if(!ctx)throw new Error('Canvas 2D در این مرورگر در دسترس نیست');
+  let px=-2,pz=7,cx=3,cz=4,heading=0,inside=false,last=0;
+  const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&Math.hypot(px-cx,pz-cz)<4&&!inside){inside=true;document.getElementById('state').textContent='داخل خودرو';}else if(e.code==='KeyE'&&inside){inside=false;px=cx-2;pz=cz;document.getElementById('state').textContent='پیاده';}});
+  addEventListener('keyup',e=>keys[e.code]=false);
+  function resize(){cv.width=Math.max(320,innerWidth);cv.height=Math.max(240,innerHeight)}resize();addEventListener('resize',resize);
+  function save(){try{localStorage.setItem('mansouri-city-save',JSON.stringify({player:{x:px,z:pz},car:{x:cx,z:cz},inCar:inside}));}catch(e){}}
+  window.__loadCitySave=()=>{try{const s=JSON.parse(localStorage.getItem('mansouri-city-save')||'null');if(!s)return false;px=s.player?.x??px;pz=s.player?.z??pz;cx=s.car?.x??cx;cz=s.car?.z??cz;inside=!!s.inCar;document.getElementById('state').textContent=inside?'داخل خودرو':'پیاده';return true;}catch(e){return false;}};
+  function draw(now){
+   const dt=Math.min((now-last)/1000,.04);last=now;
+   const f=(keys.KeyW||keys.ArrowUp)?1:0,b=(keys.KeyS||keys.ArrowDown)?1:0,l=(keys.KeyA||keys.ArrowLeft)?1:0,r=(keys.KeyD||keys.ArrowRight)?1:0;
+   const speed=inside?9:4.2,dx=(r-l)*dt*speed,dz=(b-f)*dt*speed;
+   if(inside){heading+=(r-l)*dt*1.5;cx=Math.max(-7,Math.min(7,cx+Math.sin(heading)*((f-b)*speed*dt)));cz=Math.max(-68,Math.min(68,cz+Math.cos(heading)*((f-b)*speed*dt)));}
+   else{px=Math.max(-7,Math.min(7,px+dx));pz=Math.max(-68,Math.min(68,pz+dz));}
+   if(now%900<30)save();
+   const w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
+   const horizon=h*.38;const scale=Math.min(w/1100,h/700);
+   const sx=x=>w/2+x*scale*27;const sy=z=>h*.62-z*scale*5.2;
+   const focus=inside?{x:cx,z:cz}:{x:px,z:pz};
+   ctx.fillStyle='#8baab8';ctx.fillRect(0,0,w,horizon+30);
+   const sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#506c86');sky.addColorStop(1,'#d7c6a5');ctx.fillStyle=sky;ctx.fillRect(0,0,w,horizon+40);
+   ctx.fillStyle='#687c68';ctx.fillRect(0,horizon,w,h-horizon);
+   const roadTop=horizon+10,roadBottom=h+50;ctx.fillStyle='#303940';ctx.beginPath();ctx.moveTo(w*.44,roadTop);ctx.lineTo(w*.56,roadTop);ctx.lineTo(w*.82,roadBottom);ctx.lineTo(w*.18,roadBottom);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='#e7d18a';ctx.lineWidth=3*scale;ctx.setLineDash([22*scale,18*scale]);ctx.beginPath();ctx.moveTo(w/2,roadTop);ctx.lineTo(w/2,roadBottom);ctx.stroke();ctx.setLineDash([]);
+   for(let side of [-1,1])for(let i=0;i<7;i++){const z=i*13-28-focus.z*.35;const depth=Math.max(.35,1-z/100);const bw=(65+i%3*13)*scale*depth,bh=(90+i%4*22)*scale*depth;const x=w/2+side*(w*.18+ i*20*scale);const y=horizon-bh*.72+(i*3);ctx.fillStyle=['#7b858b','#a18e7c','#667985'][i%3];ctx.fillRect(x-bw/2,y,bw,bh);ctx.fillStyle='#222d36';ctx.fillRect(x-bw/2,y-5*scale,bw,7*scale);ctx.fillStyle='#9dd0d9';for(let wy=0;wy<3;wy++)for(let wx=0;wx<2;wx++)ctx.fillRect(x-bw*.28+wx*bw*.42,y+bh*.2+wy*bh*.2,Math.max(3,5*scale*depth),Math.max(3,8*scale*depth));}
+   function vehicle(x,z){const y=sy(z),xx=sx(x);ctx.save();ctx.translate(xx,y);ctx.rotate(-heading);ctx.fillStyle='#171d23';ctx.fillRect(-28*scale, -9*scale,56*scale,22*scale);ctx.fillStyle='#c51e32';ctx.fillRect(-25*scale,-13*scale,50*scale,22*scale);ctx.fillStyle='#1b3d4d';ctx.fillRect(-15*scale,-12*scale,30*scale,12*scale);ctx.fillStyle='#d9f4ff';ctx.fillRect(-21*scale,-12*scale,8*scale,3*scale);ctx.restore();}
+   vehicle(cx,cz);
+   if(!inside){const x=sx(px),y=sy(pz);ctx.fillStyle='#172332';ctx.fillRect(x-8*scale,y-3*scale,16*scale,25*scale);ctx.fillStyle='#263e5c';ctx.fillRect(x-10*scale,y-25*scale,20*scale,23*scale);ctx.fillStyle='#c58b67';ctx.beginPath();ctx.arc(x,y-33*scale,8*scale,0,Math.PI*2);ctx.fill();ctx.fillStyle='#151a20';ctx.fillRect(x-8*scale,y-41*scale,16*scale,5*scale);}
+   ctx.fillStyle='#07111c';ctx.fillRect(16,16,210,90);ctx.strokeStyle='#00d9f5';ctx.strokeRect(16,16,210,90);ctx.fillStyle='#fff';ctx.font='bold 17px Tahoma';ctx.fillText('MANSOURI CITY',29,43);ctx.font='13px Tahoma';ctx.fillText('ZAYRON  /  TEST STREET',29,68);ctx.fillStyle='#ff6670';ctx.fillText('2D SAFE MODE',29,91);
+   requestAnimationFrame(draw);
+  }
+  window.__cityReady=true;document.getElementById('menuStatus').textContent='حالت سازگار فعال شد؛ بازی آماده است.';window.dispatchEvent(new Event('game-ready'));requestAnimationFrame(draw);
+ }catch(e){window.dispatchEvent(new CustomEvent('game-error',{detail:String(e.message||e)}));}
+}
+
 (async()=>{try{
 const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb7c6);scene.fog=new THREE.Fog(0x9eb7c6,55,155);
@@ -85,7 +124,7 @@ let prev=performance.now();function loop(now){requestAnimationFrame(loop);const 
  else{const v=new THREE.Vector3(r-l,0,b-f);if(v.lengthSq()){v.normalize();yaw=Math.atan2(v.x,v.z);player.rotation.y=yaw;player.position.x+=v.x*dt*(keys.ShiftLeft?6.5:3.8);player.position.z+=v.z*dt*(keys.ShiftLeft?6.5:3.8);player.position.x=Math.max(-7,Math.min(7,player.position.x));player.position.z=Math.max(-70,Math.min(70,player.position.z));}}
  const target=inCar?car.position:player.position;const focus=new THREE.Vector3(target.x,target.y+1.15,target.z);const dist=inCar?9:7;const angle=(inCar?car.rotation.y:yaw)+camYaw;const desired=new THREE.Vector3(focus.x+Math.sin(angle)*dist,focus.y+2+camPitch*4,focus.z+Math.cos(angle)*dist);camera.position.lerp(desired,.14);camera.lookAt(focus);renderer.render(scene,camera)}
 requestAnimationFrame(loop);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-window.dispatchEvent(new Event('game-ready'));
-}catch(err){console.error('MANSOURI CITY load error:',err);window.dispatchEvent(new CustomEvent('game-error',{detail:String(err&&err.message||err)}));}})();
+window.__cityReady=true;window.dispatchEvent(new Event('game-ready'));
+}catch(err){console.error('MANSOURI CITY 3D startup failed; switching renderer:',err);bootFallback(err);}})();
 </script>
 </body></html>
