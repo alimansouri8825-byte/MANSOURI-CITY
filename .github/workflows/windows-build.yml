@@ -64,6 +64,30 @@ jobs:
             exit 1
           fi
 
+      - name: Run graphical startup smoke test with Mesa software rendering
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          curl -fL "https://downloads.godotengine.org/?flavor=stable&platform=linux.64&slug=linux.64.zip&version=3.6.3" -o godot-gui.zip
+          mkdir -p godot-gui
+          unzip -q godot-gui.zip -d godot-gui
+          GUI_BIN="$(find godot-gui -type f -name 'Godot*' -perm -u+x -print -quit)"
+          test -n "$GUI_BIN"
+          set +e
+          timeout 12s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GUI_BIN" --path . > gui-smoke.log 2>&1
+          STATUS=$?
+          set -e
+          cat gui-smoke.log
+          if [ "$STATUS" -ne 124 ]; then
+            echo "Graphical runtime exited before the smoke-test timeout (status $STATUS)"
+            exit 1
+          fi
+          grep -q "MANSOURI_CITY_RUNTIME_OK" gui-smoke.log
+          if grep -Eq "SCRIPT ERROR|Parse Error|Failed loading resource|ERROR:.*(OpenGL|EGL|Rendering)" gui-smoke.log; then
+            echo "Graphical runtime log contains a script, resource, or renderer error"
+            exit 1
+          fi
+
       - name: Export Windows x64 game and package launcher
         run: |
           mkdir -p build
