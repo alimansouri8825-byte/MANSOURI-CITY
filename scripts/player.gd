@@ -7,12 +7,13 @@ const GRAVITY = 22.0
 const MOUSE_SENSITIVITY = 0.0025
 
 var velocity = Vector3.ZERO
-var camera_pitch = -0.22
+var camera_pitch = 0.17
 var driving_vehicle = null
 onready var camera_pivot = $CameraPivot
 
 func _ready():
     Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+    camera_pivot.rotation.x = camera_pitch
     _create_character_look()
 
 func _create_character_look():
