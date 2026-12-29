@@ -68,7 +68,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
-          curl -fL "https://downloads.godotengine.org/?flavor=stable&platform=linux.64&slug=linux.64.zip&version=3.6.3" -o godot-gui.zip
+          curl -fL "https://downloads.godotengine.org/?flavor=stable&platform=linux.64&slug=x11.64.zip&version=3.6.3" -o godot-gui.zip
           mkdir -p godot-gui
           unzip -q godot-gui.zip -d godot-gui
           GUI_BIN="$(find godot-gui -type f -name 'Godot*' -perm -u+x -print -quit)"
