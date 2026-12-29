@@ -54,10 +54,19 @@ document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',
 window.addEventListener('game-ready',()=>{window.__cityReady=true;document.getElementById('start').disabled=false;document.getElementById('continue').disabled=false;statusText.textContent='شهر آماده است — خوش آمدی زایرون.';});
 window.addEventListener('game-error',e=>{window.__cityReady=false;document.getElementById('start').disabled=false;document.getElementById('continue').disabled=false;statusText.textContent='خطای راه‌اندازی: '+e.detail;});
 </script>
-<script type="module">
-
-import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs";
-(() => {
+<script>
+(async () => {
+  let pc;
+  try {
+    pc = await import("https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs");
+  } catch (loadError) {
+    const message = 'بارگذاری موتور PlayCanvas ناموفق بود: ' + (loadError && loadError.message ? loadError.message : loadError);
+    const status = document.getElementById('menuStatus');
+    if (status) status.textContent = message;
+    window.dispatchEvent(new CustomEvent('game-error', { detail: message }));
+    return;
+  }
+  (() => {
 'use strict';
 const status = document.getElementById('menuStatus');
 const fail = (message) => { status.textContent = message; window.dispatchEvent(new CustomEvent('game-error', { detail: message })); };
@@ -181,6 +190,13 @@ try {
   app.start();window.__cityReady=true;status.textContent='PlayCanvas آماده است — شهر سه‌بعدی بارگذاری شد.';
   window.dispatchEvent(new Event('game-ready'));
 }catch(error){console.error(error);fail('خطای راه‌اندازی PlayCanvas: '+(error&&error.message?error.message:error));}
-})();
+  })();
+})().catch(error => {
+  console.error('MANSOURI CITY startup error:', error);
+  const message = 'خطای راه‌اندازی بازی: ' + (error && error.message ? error.message : error);
+  const status = document.getElementById('menuStatus');
+  if (status) status.textContent = message;
+  window.dispatchEvent(new CustomEvent('game-error', { detail: message }));
+});
 </script>
 </body></html>
