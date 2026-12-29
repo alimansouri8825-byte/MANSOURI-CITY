@@ -13,8 +13,17 @@ canvas{display:block}#hud{position:fixed;z-index:3;top:12px;right:12px;padding:1
 <div id="hud"><strong>MANSOURI CITY</strong><br>نسخه آزمایشی ۰.۱<br>شخصیت: ZAYRON<br>وضعیت: <span id="state">پیاده</span><br>منطقه: خیابان مرکزی</div>
 <div id="help">WASD حرکت · موس را بکش تا دوربین بچرخد · E سوار/پیاده · Shift دویدن</div>
 <div id="intro"><div class="panel"><h1>MANSOURI CITY</h1><p>نمونه اولیه سه‌بعدی<br>یک خیابان شهری، زایرون و یک سدان اسپرت قرمز.<br>برای شروع کلیک کن؛ برای چرخاندن دوربین، دکمه چپ موس را نگه دار و بکش.</p><button id="start">شروع بازی</button></div></div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+<script>
+document.getElementById('start').disabled=true;
+document.getElementById('start').textContent='در حال بارگذاری...';
+document.getElementById('start').style.opacity='.6';
+document.getElementById('start').addEventListener('click',()=>{document.getElementById('intro').style.display='none';});
+window.addEventListener('game-ready',()=>{const b=document.getElementById('start');b.disabled=false;b.textContent='شروع بازی';b.style.opacity='1';});
+window.addEventListener('game-error',e=>{const p=document.querySelector('.panel p');p.textContent='بازی بارگذاری نشد: '+e.detail+' — اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.';const b=document.getElementById('start');b.disabled=true;b.textContent='بارگذاری ناموفق';});
+</script>
+<script>
+(async()=>{try{
+const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb7c6);scene.fog=new THREE.Fog(0x9eb7c6,55,155);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;document.body.appendChild(renderer.domElement);
@@ -50,6 +59,8 @@ let prev=performance.now();function loop(now){requestAnimationFrame(loop);const 
  if(inCar){car.rotation.y-=(r-l)*dt*1.25*(f||b?1:.5);const dir=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));car.position.addScaledVector(dir,(f-b)*(keys.ShiftLeft?13:8)*dt);car.position.x=Math.max(-7,Math.min(7,car.position.x));car.position.z=Math.max(-70,Math.min(70,car.position.z));}
  else{const v=new THREE.Vector3(r-l,0,b-f);if(v.lengthSq()){v.normalize();yaw=Math.atan2(v.x,v.z);player.rotation.y=yaw;player.position.x+=v.x*dt*(keys.ShiftLeft?6.5:3.8);player.position.z+=v.z*dt*(keys.ShiftLeft?6.5:3.8);player.position.x=Math.max(-7,Math.min(7,player.position.x));player.position.z=Math.max(-70,Math.min(70,player.position.z));}}
  const target=inCar?car.position:player.position;const focus=new THREE.Vector3(target.x,target.y+1.15,target.z);const dist=inCar?9:7;const angle=(inCar?car.rotation.y:yaw)+camYaw;const desired=new THREE.Vector3(focus.x+Math.sin(angle)*dist,focus.y+2+camPitch*4,focus.z+Math.cos(angle)*dist);camera.position.lerp(desired,.14);camera.lookAt(focus);renderer.render(scene,camera)}
-requestAnimationFrame(loop);document.getElementById('start').onclick=()=>document.getElementById('intro').style.display='none';addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+requestAnimationFrame(loop);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+window.dispatchEvent(new Event('game-ready'));
+}catch(err){console.error('MANSOURI CITY load error:',err);window.dispatchEvent(new CustomEvent('game-error',{detail:String(err&&err.message||err)}));}})();
 </script>
 </body></html>
