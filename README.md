@@ -28,7 +28,7 @@ Click the game window to capture the mouse again.
 
 The GitHub Actions workflow exports a Windows x64 executable and uploads a ZIP containing `MANSOURI_CITY.exe`.
 
-Download the latest successful ZIP from **Actions → Build and test Windows game → latest run → Artifacts → MANSOURI-CITY-Windows**. CI validates the Godot source startup in headless mode, then checks the exported Windows PE architecture, embedded game data, ZIP contents and launcher files. The hosted Windows runner has no supported OpenGL video driver, so it cannot perform a reliable graphical launch test; the game must still be checked on a real Windows PC with a working graphics driver. A tagged version (`v*`) also publishes a GitHub Release.
+Download the latest successful ZIP from **Actions → Build and test Windows game → latest run → Artifacts → MANSOURI-CITY-Windows**. CI validates the source in headless mode, then starts the actual graphical project under Xvfb with Mesa software OpenGL before checking the exported Windows PE architecture, embedded game data, ZIP contents and launcher files. This catches scene, script and renderer startup failures that a headless-only test cannot catch. It is still not a substitute for testing the Windows executable on a real PC with its graphics driver. A tagged version (`v*`) also publishes a GitHub Release.
 
 ## Run from source
 
