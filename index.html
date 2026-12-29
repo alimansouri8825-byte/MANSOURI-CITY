@@ -54,50 +54,133 @@ document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',
 window.addEventListener('game-ready',()=>{window.__cityReady=true;document.getElementById('start').disabled=false;document.getElementById('continue').disabled=false;statusText.textContent='شهر آماده است — خوش آمدی زایرون.';});
 window.addEventListener('game-error',e=>{window.__cityReady=false;document.getElementById('start').disabled=false;document.getElementById('continue').disabled=false;statusText.textContent='خطای راه‌اندازی: '+e.detail;});
 </script>
-<script src="https://cdn.babylonjs.com/babylon.js"></script>
-<script>
-(()=>{
+<script type="module">
+
+import * as pc from "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs";
+(() => {
 'use strict';
-const status=document.getElementById('menuStatus');
-const fail=(msg)=>{status.textContent=msg;window.dispatchEvent(new CustomEvent('game-error',{detail:msg}));};
-if(!window.BABYLON){fail('موتور سه‌بعدی بارگذاری نشد؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.');return;}
-const B=window.BABYLON;
-const canvas=document.createElement('canvas');
-canvas.id='city-game';canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;touch-action:none;';document.body.appendChild(canvas);
-let engine,scene;
-try{
- engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:false,powerPreference:'low-power'});
- scene=new B.Scene(engine);scene.clearColor=new B.Color4(.42,.58,.67,1);scene.collisionsEnabled=true;
- const camera=new B.FollowCamera('chase-camera',new B.Vector3(0,9,-18),scene);camera.radius=17;camera.heightOffset=6;camera.rotationOffset=180;camera.cameraAcceleration=.045;camera.maxCameraSpeed=18;camera.lowerRadiusLimit=10;camera.upperRadiusLimit=24;camera.attachControl(canvas,true);scene.activeCamera=camera;
- const hemi=new B.HemisphericLight('sky-light',new B.Vector3(0,1,0),scene);hemi.intensity=.82;
- const sun=new B.DirectionalLight('sun',new B.Vector3(-.4,-1,.3),scene);sun.position=new B.Vector3(100,180,-80);sun.intensity=.7;
- const mat=(name,color)=>{const m=new B.StandardMaterial(name,scene);m.diffuseColor=B.Color3.FromHexString(color);return m;};
- const grass=mat('grass','#596b51'),asphalt=mat('asphalt','#30363b'),white=mat('road-markings','#e5dfc8'),red=mat('sports-car-red','#c51f32'),glass=mat('car-glass','#243d4b'),rubber=mat('rubber','#111316'),metal=mat('metal','#aab4b8'),skin=mat('skin','#bd8967'),clothes=mat('zayron-clothes','#172b42'),roof=mat('roof','#59616a');
- const ground=B.MeshBuilder.CreateGround('city-ground',{width:2600,height:2600},scene);ground.position.y=-.12;ground.material=grass;
- for(let i=-5;i<=5;i++){const p=i*220;const v=B.MeshBuilder.CreateBox('avenue-v-'+i,{width:34,height:.08,depth:2600},scene);v.position.set(p,0,0);v.material=asphalt;const h=B.MeshBuilder.CreateBox('avenue-h-'+i,{width:2600,height:.08,depth:34},scene);h.position.set(0,0,p);h.material=asphalt;for(let k=-5;k<=5;k++){const z=k*220;const d=B.MeshBuilder.CreateBox('lane-v',{width:.22,height:.1,depth:7},scene);d.position.set(p,.06,z);d.material=white;const d2=B.MeshBuilder.CreateBox('lane-h',{width:7,height:.1,depth:.22},scene);d2.position.set(z,.06,p);d2.material=white;}}
- const palette=['#737b80','#887d70','#64747b','#817f72','#6c727d','#927f75'];
- for(let gx=-5;gx<5;gx++)for(let gz=-5;gz<5;gz++){const bx=gx*220,bz=gz*220;for(let sx=0;sx<2;sx++)for(let sz=0;sz<2;sz++){const w=75+(Math.abs(gx*7+gz*11+sx*3+sz)%35),d=72+(Math.abs(gx*13-gz*5+sx+sz*4)%38),floors=2+(Math.abs(gx*3+gz*9+sx*7+sz)%7),height=floors*8,x=bx+(sx?62:-62),z=bz+(sz?62:-62);const body=B.MeshBuilder.CreateBox('building',{width:w,height,depth:d},scene);body.position.set(x,height/2,z);body.material=mat('facade-'+gx+'-'+gz+'-'+sx+'-'+sz,palette[Math.abs(gx*3+gz*5+sx+sz)%palette.length]);const top=B.MeshBuilder.CreateBox('roof',{width:w+2,height:1.2,depth:d+2},scene);top.position.set(x,height+.5,z);top.material=roof;for(let floor=1;floor<floors;floor++){const band=B.MeshBuilder.CreateBox('floor-band',{width:w+.25,height:.28,depth:d+.25},scene);band.position.set(x,floor*8,z);band.material=metal;}for(let wx=-1;wx<=1;wx++){const win=B.MeshBuilder.CreateBox('window',{width:7,height:5,depth:.18},scene);win.position.set(x+wx*w*.27,Math.min(height-3,8+Math.floor(floors/2)*8),z-d/2-.12);win.material=glass;}}}
- const car=new B.TransformNode('ZAYRON-car',scene);
- const body=B.MeshBuilder.CreateBox('car-body',{width:2.25,height:.72,depth:4.7},scene);body.parent=car;body.position.y=.78;body.material=red;
- const cabin=B.MeshBuilder.CreateBox('car-cabin',{width:1.72,height:.78,depth:2.35},scene);cabin.parent=car;cabin.position.set(0,1.48,-.18);cabin.material=glass;
- const hood=B.MeshBuilder.CreateBox('car-hood',{width:2.08,height:.12,depth:1.1},scene);hood.parent=car;hood.position.set(0,1.12,1.55);hood.material=red;
- const grille=B.MeshBuilder.CreateBox('front-grille',{width:.9,height:.28,depth:.08},scene);grille.parent=car;grille.position.set(0,.72,2.38);grille.material=rubber;
- for(const x of [-1,1])for(const z of [-1.48,1.48]){const wheel=B.MeshBuilder.CreateCylinder('wheel',{diameter:.78,height:.28,tessellation:12},scene);wheel.parent=car;wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.12,.48,z);wheel.material=rubber;}
- for(const x of [-.72,.72]){const lamp=B.MeshBuilder.CreateBox('headlight',{width:.42,height:.16,depth:.08},scene);lamp.parent=car;lamp.position.set(x,.93,2.37);lamp.material=white;}
- car.position.set(0,0,10);car.rotation.y=Math.PI;
- const person=new B.TransformNode('ZAYRON',scene);
- const torso=B.MeshBuilder.CreateCapsule('ZAYRON-body',{height:1.45,radius:.34},scene);torso.parent=person;torso.position.y=.9;torso.material=clothes;
- const head=B.MeshBuilder.CreateSphere('ZAYRON-head',{diameter:.52,segments:10},scene);head.parent=person;head.position.y=1.82;head.material=skin;
- const hair=B.MeshBuilder.CreateSphere('hair',{diameter:.54,segments:8},scene);hair.parent=person;hair.position.set(0,2.02,-.04);hair.scaling.y=.48;hair.material=rubber;
- person.position.set(-4,0,5);
- let driving=false,velocity=0,last=performance.now(),saveAt=0;const keys=Object.create(null),stateEl=document.getElementById('state');
- addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyE'&&!e.repeat)toggleCar();});addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
- function toggleCar(){if(!driving&&B.Vector3.Distance(person.position,car.position)<5){driving=true;person.setEnabled(false);camera.lockedTarget=car;stateEl.textContent='داخل خودرو';}else if(driving){driving=false;person.setEnabled(true);person.position.copyFrom(car.position);person.position.x+=Math.cos(car.rotation.y)*3;person.position.z-=Math.sin(car.rotation.y)*3;camera.lockedTarget=person;velocity=0;stateEl.textContent='پیاده';}}
- window.__loadCitySave=()=>{try{const s=JSON.parse(localStorage.getItem('mansouri-city-save')||'null');if(!s)return false;if(s.car){car.position.x=s.car.x??0;car.position.z=s.car.z??0;car.rotation.y=s.car.a??0;}if(s.person){person.position.x=s.person.x??-4;person.position.z=s.person.z??5;}driving=!!s.driving;person.setEnabled(!driving);camera.lockedTarget=driving?car:person;stateEl.textContent=driving?'داخل خودرو':'پیاده';return true;}catch(e){return false;}};
- function save(){try{localStorage.setItem('mansouri-city-save',JSON.stringify({car:{x:car.position.x,z:car.position.z,a:car.rotation.y},person:{x:person.position.x,z:person.position.z},driving}));}catch(e){}}
- function tick(){const now=performance.now(),dt=Math.min((now-last)/1000,.04);last=now;const forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;if(driving){const throttle=(forward?1:0)-(back?1:0),steer=(right?1:0)-(left?1:0);velocity+=throttle*23*dt;velocity*=Math.pow(throttle?.995:.975,dt*60);velocity=B.Scalar.Clamp(velocity,-8,27);if(Math.abs(velocity)>.25)car.rotation.y+=steer*dt*1.65*Math.min(1,Math.abs(velocity)/7)*(velocity>=0?1:-1);const old=car.position.clone();car.position.x+=Math.sin(car.rotation.y)*velocity*dt;car.position.z+=Math.cos(car.rotation.y)*velocity*dt;if(Math.abs(car.position.x)>1120||Math.abs(car.position.z)>1120){car.position.copyFrom(old);velocity=0;}}else{let x=(right?1:0)-(left?1:0),z=(back?1:0)-(forward?1:0),n=Math.hypot(x,z);if(n){x/=n;z/=n;const speed=(keys.ShiftLeft||keys.ShiftRight)?10:6;person.position.x+=x*speed*dt;person.position.z+=z*speed*dt;person.rotation.y=Math.atan2(x,z);}person.position.x=B.Scalar.Clamp(person.position.x,-1120,1120);person.position.z=B.Scalar.Clamp(person.position.z,-1120,1120);}if(now-saveAt>1800){saveAt=now;save();}scene.render();}
- camera.lockedTarget=person;engine.runRenderLoop(tick);addEventListener('resize',()=>engine.resize());window.__cityReady=true;status.textContent='شهر سه‌بعدی آماده است — ZAYRON منتظر توست.';window.dispatchEvent(new Event('game-ready'));
-}catch(err){console.error(err);fail('خطای ساخت شهر سه‌بعدی: '+(err.message||err));}
+const status = document.getElementById('menuStatus');
+const fail = (message) => { status.textContent = message; window.dispatchEvent(new CustomEvent('game-error', { detail: message })); };
+try {
+  const canvas = document.createElement('canvas');
+  canvas.id = 'city-game';
+  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;touch-action:none;';
+  document.body.appendChild(canvas);
+  const app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias:false, powerPreference:'low-power', alpha:false } });
+  app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+  app.setCanvasResolution(pc.RESOLUTION_AUTO);
+  window.addEventListener('resize', () => app.resizeCanvas());
+  app.scene.ambientLight = new pc.Color(0.48,0.5,0.55);
+  app.scene.toneMapping = pc.TONEMAP_LINEAR;
+
+  function material(name, hex, metalness=0, shininess=25) {
+    const m = new pc.StandardMaterial(); m.name=name;
+    const c=new pc.Color(); c.fromString(hex); m.diffuse=c;
+    m.metalness=metalness; m.shininess=shininess; m.update(); return m;
+  }
+  const mats = {
+    grass:material('Ground','#58694f'), road:material('Asphalt','#30363c'),
+    line:material('Road markings','#d7d4c7'), red:material('Zayron red','#c51f32',0.35,75),
+    glass:material('Blue glass','#315363',0.2,65), rubber:material('Tires','#101215'),
+    metal:material('Metal','#9ca9ae',0.55,70), skin:material('Zayron','#bd8967'),
+    clothes:material('Clothes','#172b42'), roof:material('Roof','#4b535d')
+  };
+  const palette=['#737b80','#887d70','#64747b','#817f72','#6c727d','#927f75'].map((c,i)=>material('Building '+i,c));
+  function entity(name,type,parent,pos,scale,mat,euler) {
+    const e=new pc.Entity(name); e.addComponent('render',{type});
+    if(mat)e.render.material=mat;
+    if(parent)parent.addChild(e);else app.root.addChild(e);
+    if(pos)e.setLocalPosition(pos[0],pos[1],pos[2]);
+    if(scale)e.setLocalScale(scale[0],scale[1],scale[2]);
+    if(euler)e.setLocalEulerAngles(euler[0],euler[1],euler[2]);
+    return e;
+  }
+  entity('City ground','box',null,[0,-0.5,0],[2400,1,2400],mats.grass);
+  for(let i=-5;i<=5;i++){
+    const p=i*190;
+    entity('North south road','box',null,[p,0,0],[25,0.12,2400],mats.road);
+    entity('East west road','box',null,[0,0,p],[2400,0.12,25],mats.road);
+    for(let k=-5;k<=5;k++){const q=k*190;
+      entity('Road dash','box',null,[p,0.08,q],[0.18,0.04,5],mats.line);
+      entity('Road dash','box',null,[q,0.08,p],[5,0.04,0.18],mats.line);
+    }
+  }
+  for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
+    if((gx+gz)%4===0)continue;
+    const x=gx*190+(gx%2?48:-48),z=gz*190+(gz%2?48:-48);
+    const w=48+((gx*7+gz*3+90)%18),d=48+((gx*5-gz*7+90)%18);
+    const floors=2+(Math.abs(gx*3+gz*5)%6),h=floors*8;
+    const b=entity('City building','box',null,[x,h/2,z],[w,h,d],palette[Math.abs(gx*3+gz*5)%palette.length]);
+    entity('Building roof','box',null,[x,h+0.45,z],[w+1,0.9,d+1],mats.roof);
+    for(let floor=1;floor<floors;floor+=2)entity('Facade strip','box',b,[0,(floor-floors/2)*8,0],[1.01,0.22,1.01],mats.metal);
+  }
+
+  const car=new pc.Entity('ZAYRON red sports car');app.root.addChild(car);
+  entity('Car body','box',car,[0,0.78,0],[2.25,0.72,4.7],mats.red);
+  entity('Car cabin','box',car,[0,1.45,-0.18],[1.72,0.72,2.25],mats.glass);
+  entity('Hood','box',car,[0,1.12,1.55],[2.08,0.12,1.1],mats.red);
+  entity('Front grille','box',car,[0,0.72,2.38],[0.9,0.28,0.08],mats.rubber);
+  for(const x of [-1,1]){
+    for(const z of [-1.48,1.48])entity('Wheel','cylinder',car,[x*1.12,0.48,z],[0.78,0.28,0.78],mats.rubber,[0,0,90]);
+    entity('Headlight','box',car,[x*0.72,0.93,2.37],[0.42,0.16,0.08],mats.line);
+  }
+  car.setPosition(0,0,10);
+  const player=new pc.Entity('ZAYRON');app.root.addChild(player);
+  entity('Player torso','capsule',player,[0,0.9,0],[0.68,1.45,0.68],mats.clothes);
+  entity('Player head','sphere',player,[0,1.85,0],[0.52,0.52,0.52],mats.skin);
+  entity('Player hair','sphere',player,[0,2.04,-0.04],[0.54,0.24,0.54],mats.rubber);
+  player.setPosition(-4,0,5);
+
+  const camera=new pc.Entity('Third person camera');
+  camera.addComponent('camera',{clearColor:new pc.Color(0.42,0.58,0.67),farClip:2200,fov:65});
+  app.root.addChild(camera);
+  const sun=new pc.Entity('Sun');
+  sun.addComponent('light',{type:'directional',color:new pc.Color(1,0.94,0.82),intensity:1.15,castShadows:false});
+  app.root.addChild(sun);sun.setEulerAngles(42,-35,0);
+
+  const keyboard=new pc.Keyboard(window);
+  let driving=false,speed=0,yaw=0,lastSave=0;
+  const stateEl=document.getElementById('state');
+  function setState(){stateEl.textContent=driving?'داخل خودرو':'پیاده';}
+  function toggleCar(){
+    if(!driving&&player.getPosition().distance(car.getPosition())<5){driving=true;player.enabled=false;}
+    else if(driving){driving=false;const p=car.getPosition();player.enabled=true;player.setPosition(p.x+3,0,p.z);speed=0;}
+    setState();
+  }
+  window.__loadCitySave=()=>{
+    try{const s=JSON.parse(localStorage.getItem('mansouri-city-save')||'null');if(!s)return false;
+      if(s.car){car.setPosition(s.car.x||0,0,s.car.z||10);yaw=s.car.yaw||0;car.setEulerAngles(0,yaw,0);}
+      if(s.player)player.setPosition(s.player.x||-4,0,s.player.z||5);
+      driving=!!s.driving;player.enabled=!driving;setState();return true;
+    }catch(_){return false;}
+  };
+  function save(){try{const cp=car.getPosition(),pp=player.getPosition();localStorage.setItem('mansouri-city-save',JSON.stringify({car:{x:cp.x,z:cp.z,yaw},player:{x:pp.x,z:pp.z},driving}));}catch(_){}}
+  app.on('update',dt=>{
+    dt=Math.min(dt,0.04);
+    const forward=keyboard.isPressed(pc.KEY_W)||keyboard.isPressed(pc.KEY_UP);
+    const back=keyboard.isPressed(pc.KEY_S)||keyboard.isPressed(pc.KEY_DOWN);
+    const left=keyboard.isPressed(pc.KEY_A)||keyboard.isPressed(pc.KEY_LEFT);
+    const right=keyboard.isPressed(pc.KEY_D)||keyboard.isPressed(pc.KEY_RIGHT);
+    if(keyboard.wasPressed(pc.KEY_E))toggleCar();
+    if(driving){
+      const throttle=(forward?1:0)-(back?1:0),steer=(right?1:0)-(left?1:0);
+      speed+=throttle*22*dt;speed*=Math.pow(throttle?0.995:0.975,dt*60);speed=pc.math.clamp(speed,-7,24);
+      if(Math.abs(speed)>0.2)yaw+=steer*dt*1.55*Math.min(1,Math.abs(speed)/7)*(speed>=0?1:-1);
+      car.setEulerAngles(0,yaw,0);const p=car.getPosition();car.setPosition(p.x+Math.sin(yaw)*speed*dt,0,p.z+Math.cos(yaw)*speed*dt);
+    }else{
+      let x=(right?1:0)-(left?1:0),z=(back?1:0)-(forward?1:0),n=Math.hypot(x,z);
+      if(n){x/=n;z/=n;const step=(keyboard.isPressed(pc.KEY_SHIFT)?9:5.5)*dt,p=player.getPosition();
+        player.setPosition(p.x+x*step,0,p.z+z*step);player.setEulerAngles(0,Math.atan2(x,-z)*180/Math.PI+180,0);}
+    }
+    const target=driving?car.getPosition():player.getPosition();
+    const focusYaw=driving?yaw:player.getEulerAngles().y*Math.PI/180;
+    camera.setPosition(target.x-Math.sin(focusYaw)*11,target.y+6.2,target.z-Math.cos(focusYaw)*11);
+    camera.lookAt(target.x,target.y+1.6,target.z);
+    const now=Date.now();if(now-lastSave>2500){lastSave=now;save();}
+  });
+  app.start();window.__cityReady=true;status.textContent='PlayCanvas آماده است — شهر سه‌بعدی بارگذاری شد.';
+  window.dispatchEvent(new Event('game-ready'));
+}catch(error){console.error(error);fail('خطای راه‌اندازی PlayCanvas: '+(error&&error.message?error.message:error));}
 })();
 </script>
 </body></html>
